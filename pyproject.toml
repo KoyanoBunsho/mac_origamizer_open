@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mac-origamizer-open"
+version = "0.1.0"
+description = "A small open, macOS-friendly origami crease-pattern generator inspired by Origamizer"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name="OpenAI ChatGPT generated starter implementation"}]
+
+[project.scripts]
+mac-origamizer = "mac_origamizer.cli:main"
+mac-origamizer-gui = "mac_origamizer.gui:main"
