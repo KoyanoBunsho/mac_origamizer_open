@@ -22,6 +22,7 @@ if tk is not None:
             self.input_var = tk.StringVar()
             self.output_var = tk.StringVar()
             self.fold_var = tk.BooleanVar(value=True)
+            self.tucks_var = tk.BooleanVar(value=False)
             self.root_var = tk.IntVar(value=0)
             self._build_ui()
 
@@ -64,6 +65,11 @@ if tk is not None:
             ttk.Checkbutton(opts, text="Also write .fold", variable=self.fold_var).pack(
                 side="left"
             )
+            ttk.Checkbutton(
+                opts,
+                text="Experimental tucks",
+                variable=self.tucks_var,
+            ).pack(side="left", padx=(24, 0))
 
             ttk.Button(
                 self, text="Generate crease pattern", command=self.generate
@@ -110,7 +116,11 @@ if tk is not None:
             )
             try:
                 svg, fold, warnings = run(
-                    input_path, output_path, fold_path, self.root_var.get()
+                    input_path,
+                    output_path,
+                    fold_path,
+                    self.root_var.get(),
+                    experimental_tucks=self.tucks_var.get(),
                 )
             except Exception as e:
                 messagebox.showerror("Generation failed", str(e))

@@ -10,16 +10,24 @@ from .unfold import CreaseSegment, UnfoldedPattern
 SVG_STYLE = {
     "boundary": ("#000000", "2.0", "none"),
     "cut": ("#000000", "1.2", "4 4"),
+    "molecule": ("#2f8f6b", "1.0", "2 4"),
+    "vertex_molecule": ("#7a8f2f", "1.0", "2 4"),
     "mountain": ("#d22", "1.4", "8 4 2 4"),
+    "tuck_mountain": ("#d66a00", "1.2", "8 4 2 4"),
     "valley": ("#2276d2", "1.4", "3 5"),
+    "tuck_valley": ("#00a2c7", "1.4", "3 5"),
     "flat": ("#888888", "1.0", "2 3"),
 }
 
 FOLD_ASSIGNMENT = {
     "boundary": "B",
     "cut": "B",
+    "molecule": "F",
+    "vertex_molecule": "F",
     "mountain": "M",
+    "tuck_mountain": "M",
     "valley": "V",
+    "tuck_valley": "V",
     "flat": "F",
 }
 
@@ -69,7 +77,7 @@ def write_svg(
         '<g font-family="-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif" font-size="18">'
     )
     out.append(
-        '<text x="30" y="970">black solid: boundary · black dashed: cut · red: mountain · blue: valley · gray: flat</text>'
+        '<text x="30" y="970">black solid: boundary · black dashed: cut · red: mountain · blue: valley · teal: experimental tuck molecule · gray: flat</text>'
     )
     if pattern.warnings:
         out.append(

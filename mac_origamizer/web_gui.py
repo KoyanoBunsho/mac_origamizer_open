@@ -94,6 +94,7 @@ def _page(message: str = "", links: str = "") -> bytes:
     <label>Root face</label>
     <input name="root_face" type="number" value="0" min="0">
     <label><input name="write_fold" type="checkbox" checked> Also write .fold</label>
+    <label><input name="experimental_tucks" type="checkbox"> Experimental tucks</label>
     <button type="submit">Generate crease pattern</button>
   </form>
   <p class="note">出力はこのフォルダ内の <code>outputs/</code> に保存されます。</p>
@@ -155,6 +156,7 @@ class Handler(BaseHTTPRequestHandler):
             )
             root_face = int(root_raw)
             write_fold = "write_fold" in fields
+            experimental_tucks = "experimental_tucks" in fields
 
             UPLOAD_DIR.mkdir(exist_ok=True)
             OUTPUT_DIR.mkdir(exist_ok=True)
@@ -169,6 +171,7 @@ class Handler(BaseHTTPRequestHandler):
                 str(svg_path),
                 str(fold_path) if fold_path else None,
                 root_face,
+                experimental_tucks=experimental_tucks,
             )
             links = f'<a href="/outputs/{html.escape(svg.name)}" target="_blank">SVGを開く</a>'
             if fold:
