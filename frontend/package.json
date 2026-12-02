@@ -1,0 +1,15 @@
+{
+  "name": "origamizer-editor",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/editor.jsx --bundle --minify --legal-comments=eof --outfile=../mac_origamizer/static/editor.js"
+  },
+  "dependencies": {
+    "lucide-react": "0.468.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.2"
+  }
+}

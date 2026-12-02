@@ -4,53 +4,43 @@
 
 It reads an OBJ or STL mesh, unfolds a triangular face graph into a 2D paper net, and exports a crease-pattern SVG and optional FOLD JSON file.
 
-This is **not** a full reimplementation of Tomohiro Tachi's Origamizer algorithm. The real Origamizer system includes advanced tuck/molecule generation for folding arbitrary polyhedra. This project is deliberately smaller and open: it is a practical base that can be extended.
+The default mode makes cut-and-assemble nets. The single-sheet mode can generate an uncut square, rectangle or convex polygon with creases for the model and the folded margins. Both modes run on Python 3.10+ with the standard library.
 
 ## Features
 
-- Runs on macOS with the system Python 3 or Homebrew Python.
-- No required third-party dependencies.
-- Reads `.obj` and `.stl` files.
-- Triangulates polygonal OBJ faces using a simple fan method.
-- Builds a face spanning tree and unfolds the mesh into a net.
-- Marks crease types:
-  - black solid: boundary
-  - black dashed: cut
-  - red: mountain
-  - blue: valley
-  - gray: flat
-- Writes `.svg` for viewing/printing/cutting.
-- Writes `.fold` JSON for origami software pipelines.
-- Optional experimental tucking output for visualizing where cut pairs and
-  vertex copies should become tuck molecules.
-- Includes a tiny Tkinter GUI for Mac.
-- If your Python has no Tkinter support, automatically falls back to a browser-based local web GUI.
+- OBJ polygons and ASCII/binary STL, with vertex welding, winding repair and mesh diagnostics.
+- Reproducible, overlap-aware layout search with user-selected seams, root face and candidate index.
+- SVG preview and FOLD import/export with crease angles, coordinate units and source identifiers.
+- Single-sheet tuck construction with a 3D folded FOLD frame.
+- Tkinter desktop GUI and local browser GUI.
 
 ## Install / run on Mac
 
 From this folder:
 
 ```bash
-poetry run python -m mac_origamizer.cli samples/tetrahedron.obj -o tetrahedron.svg --fold tetrahedron.fold
+python3 -m mac_origamizer.cli samples/tetrahedron.obj -o tetrahedron.svg --fold tetrahedron.fold
 open tetrahedron.svg
 ```
 
 Or use the GUI:
 
 ```bash
-poetry run python -m mac_origamizer.gui
+python3 -m mac_origamizer.gui
 ```
 
-If you use pyenv and see `ModuleNotFoundError: No module named '_tkinter'`, the same command now falls back to the browser GUI automatically. You can also launch the browser GUI directly:
+If you use pyenv and see `ModuleNotFoundError: No module named '_tkinter'`, the same command now falls back to the browser GUI automatically. You can also launch the local React editor directly:
 
 ```bash
-poetry run python -m mac_origamizer.web_gui
+python3 -m mac_origamizer.web_gui
 ```
+
+ブラウザ版では、折り鶴のサンプルをドラッグして回転できます。OBJ/STLをドロップし、「展開図を生成」を押すと、同じ画面で折り線を確認できます。「書き出し」からSVGとFOLDを保存できます。Reactは同梱しており、起動にNode.jsやインターネット接続は不要です。
 
 Optional editable install:
 
 ```bash
-poetry run python -m pip install -e .
+python3 -m pip install -e .
 mac-origamizer samples/cube.obj -o cube.svg --fold cube.fold
 mac-origamizer-gui
 ```
@@ -58,193 +48,80 @@ mac-origamizer-gui
 ## Example
 
 ```bash
-poetry run python -m mac_origamizer.cli samples/cube.obj -o cube.svg --fold cube.fold
+python3 -m mac_origamizer.cli samples/cube.obj -o cube.svg --fold cube.fold
 open cube.svg
+```
+
+To keep edge `0-2` as a cut and compare 12 layouts, run the following command. Vertex indices start at zero after duplicate vertices are merged.
+
+```bash
+python3 -m mac_origamizer.cli samples/cube.obj --cut 0-2 --candidates 12 -o cube_cut.svg
 ```
 
 Experimental tucking molecule visualization:
 
 ```bash
-poetry run python -m mac_origamizer.cli samples/cube.obj -o cube_tuck.svg --fold cube_tuck.fold --experimental-tucks
+python3 -m mac_origamizer.cli samples/cube.obj -o cube_tuck.svg --fold cube_tuck.fold --experimental-tucks
 open cube_tuck.svg
 ```
 
 Molecule mesh diagnostics:
 
 ```bash
-poetry run python -m mac_origamizer.cli samples/cube.obj -o cube.svg --molecule-report
+python3 -m mac_origamizer.cli samples/cube.obj -o cube.svg --molecule-report
 ```
 
-## Algorithm used in this starter version
+## 正方形の一枚紙で立方体を折る展開図
 
-This implementation currently generates a simple spanning-tree net. It is useful
-for inspection, printing, and extension work, but it is not the complete
-Origamizer algorithm.
+ブラウザ版でサンプルの「立方体」を選ぶと、「一枚紙」と「正方形」が選択されます。「展開図を生成」を押すと、用紙の四隅まで余白の折り線を確認できます。同じ展開図をコマンドラインでも生成できます。
 
-1. Load an OBJ or STL mesh.
-2. Convert every face to triangles.
-   - OBJ polygon faces are triangulated with a simple fan method.
-   - STL triangles are read directly.
-3. Run a lightweight face-orientation pass so neighboring triangles are more
-   consistently wound.
-4. Build edge-to-face adjacency from the triangular mesh.
-5. Choose a root face, defaulting to face `0`.
-6. Build a deterministic breadth-first spanning tree across adjacent faces.
-   Tree edges become fold hinges; mesh edges outside the tree become cuts.
-7. Place the root triangle in 2D using its original 3D edge lengths.
-8. Walk the spanning tree. For each child face, place its third vertex across
-   the shared edge on the opposite side from the already placed triangle.
-9. Classify crease segments:
-   - single-face edges are `boundary`
-   - spanning-tree shared edges are `mountain`, `valley`, or `flat`
-   - non-tree shared edges are `cut`
-10. Export the resulting 2D net as SVG and, optionally, FOLD JSON.
+```bash
+python3 -m mac_origamizer.cli samples/cube.obj -o cube_sheet.svg --fold cube_sheet.fold --paper square
+open cube_sheet.svg
+```
 
-This produces a useful paper net, but it does not yet guarantee non-overlap for arbitrary meshes and does not synthesize Origamizer-like tuck molecules.
+一辺2の立方体のサンプルでは、一辺8の正方形を使います。黒の実線が用紙の外周、赤・橙が山折り、青・青緑が谷折りです。FOLDファイルのフレーム0は平面の展開図、フレーム1は同じ頂点を使った折り後の3D形状です。長方形には `--paper rectangle`、モデルに合わせた凸多角形には `--paper convex` を指定します。
 
-If `--experimental-tucks` is enabled, paired `cut` copies are replaced with
-simple edge-tucking bridge guides, and multiple 2D copies of the same original
-mesh vertex are connected with provisional vertex-tucking molecule guides. This
-is a visual and data-structure step toward tucking molecules, not a complete
-solution of the equality/inequality constraints in Tachi's paper.
+特定のヒンジにひだを入れるには、`--single-sheet` と併せて `--pleat U-V:WIDTH` で辺と幅を指定します。幅の単位は入力メッシュの座標と同じです。
 
-If `--molecule-report` is enabled, the CLI reports how many surface polygons,
-edge molecule candidates, and vertex molecule candidates were detected from the
-current net.
+## Stanford Bunnyを正方形の一枚紙に配置する
 
-## 改善すべき点
+ブラウザの **Stanford Bunny** サンプルは、同梱OBJの4,968面をすべて使います。「一枚紙」で「帯をつないで裏へ折る」を選ぶと、隣り合う三角面を5,576区間でたどる正方形の展開図ができます。プレビューの「区間」で折り線を拡大でき、「用紙全体」で区間の並びを確認できます。アップロードした連結メッシュでも同じ計算を実行します。
 
-現在のコードで未完成または改善優先度が高い部分は次の通りです。
+```bash
+python3 -m mac_origamizer.cli mac_origamizer/static/bunny.obj --paper square --sheet-method strip -o bunny.svg --fold bunny.fold
+```
 
-1. **面の重なり検出と解消**
-   - 現在はBFSのスパニングツリーに沿って機械的に展開します。
-   - 任意のメッシュで2D展開図の三角形同士が重ならない保証はありません。
-   - 改善するなら、三角形ポリゴン交差判定、衝突時の切断辺変更、複数候補探索が必要です。
+帯の各区間に元の三角面を合同に配置し、前後の区間が共有辺に沿って同じ位置に折れるようにします。各三角面の裏に四面体を取り、近接する面の四面体と内部が重なる場合は深さを縮めます。三角面と裏のひだを一緒に開いた平面でBrehmの区分的等長拡張を行い、区間の残りを埋めます。最後に各区間を上下に鏡映して用紙全体を覆います。生成時に平面と折り後の寸法、継ぎ目の連続性、面の被覆、ひだの収まりを検査します。[区分的等長拡張の構成（Petrunin・Yashinski、第2章）](https://anton-petrunin.github.io/papers/pdp-maps/pdp-minimum.pdf)
 
-2. **切断線の最適化**
-   - 現在の切断線は「スパニングツリーに含まれなかった共有辺」です。
-   - 見た目、組み立てやすさ、部品の細長さ、重なり回避を考慮していません。
-   - 最小コスト全域木、ランダム探索、局所探索、ユーザー指定の固定カットなどを追加すると実用性が上がります。
+この方法では表面やひだに多数の層が重なります。Bunnyの例では紙の一辺がモデルの最大幅の約882倍です。層の上下関係、180度折りの山谷、紙厚、折る過程の干渉は未検証です。SVGは用紙全体の折り線を表します。FOLDは各区間の平面・3Dのフレームと、用紙上の位置・反復方法を `mo:surfaceWrap` に格納します。一般のFOLDビューアでは個別タイルとして表示されます。タイルの外周にある `B` は区間の境界を示し、隣り合う区間は用紙上でつながります。
 
-3. **本来のOrigamizer的なtuck/molecule生成**
-   - 本プロジェクトはポリヘドラルな紙模型ネット生成に近く、Tomohiro Tachi氏のOrigamizerの中核であるtuck/molecule構成は未実装です。
-   - 任意多面体を1枚の紙で折るための分子配置、余白領域設計、山谷割り当ての幾何制約解決が必要です。
+## 展開方法と適用範囲
 
-4. **山折り/谷折り判定の厳密化**
-   - `signed_dihedral` は可視化用の安定した符号付けで、物理的に完全な折り方向判定ではありません。
-   - 面の向き、紙の表裏、展開時の反転を含めて一貫した割り当てにする必要があります。
+通常モードは指定したルートから面の隣接グラフをたどり、辺長と面の向きを保って三角形を配置します。最初の候補は長い共有辺と浅い折り角を優先し、次の候補は幅優先、それ以降は固定シードで辺の優先順位を変えます。候補数の既定値は通常モードで4、一枚紙モードで16です。部品が複数になると、その数を出力します。
 
-5. **メッシュ品質への対応**
-   - 非多様体辺、穴、重複頂点、ゼロ面積三角形、自己交差、法線不整合への診断・修復は限定的です。
-   - 読み込み時の検証、頂点マージ、孤立成分の扱い、エラー表示を強化すると安定します。
+コンパクトな内側折り込み方式は、連結した展開図の凹部に三角形の余白を加えます。余白を二つに折ったときに両側の面を所定の3D位置に置けるよう、平面と3Dで同じ角をなす折り軸を求めます。出力前に、凸な紙領域の充填、各パネルの辺長、追加したパネルの横断交差を検査します。閉じた凸多面体については、tuckが各表面の内側に収まることも検査します。正方形・長方形の自動設定では、この探索で解が見つからなければ帯状の折り込みを試します。候補や切断辺を明示した場合、または `--sheet-method tucks` を選んだ場合は、指定した探索の結果を返します。
 
-6. **FOLD出力の拡充**
-   - 現在は基本的な `vertices_coords`、`edges_vertices`、`edges_assignment`、`faces_vertices` を出力します。
-   - 単位、フレーム情報、面/辺メタデータ、インポート/ラウンドトリップ検証を追加すると他ツール連携が改善します。
+正方形・長方形を選ぶと、凸多角形を囲む用紙を取り、はみ出す部分を凸多角形の辺に沿って裏側に畳みます。重なった余白にも対応する折り線を写し、用紙全体が埋まること、四辺だけが外周になること、各パネルの辺長が折り後も保たれることを確認します。
 
-7. **GUI/UXの改善**
-   - Tkinter GUIと簡易Web GUIは最小限です。
-   - SVGプレビュー、警告の詳細表示、root face選択、カット線候補選択、出力先管理、進捗表示があると使いやすくなります。
+この探索で扱える形状には限りがあります。舘知宏氏の手法にある一般の頂点moleculeのVoronoi折り、edge splitting、crimp/sink foldを含む大域的な制約解法は未実装です。各パネルの折り後の座標は検査しますが、紙厚、重なる層の順序、平面からの連続した折り手順は検証しません。`--experimental-tucks` は切断辺の対応と、凸な頂点molecule内のVoronoi境界（谷）および生成点への折り線（山）をガイドとして描きます。[Origamizing Polyhedral Surfaces](https://origami.c.u-tokyo.ac.jp/~tachi/cg/OrigamizingPolyhedralSurfaces_tachi_IEEETVCG.pdf)
 
-8. **テストの拡充**
-   - 現在のテストはテトラヘドロンの基本出力確認が中心です。
-   - OBJ/STL読み込み、法線修正、切断線分類、FOLD仕様、重なり検出、異常メッシュの失敗ケースを追加すべきです。
-
-## 論文のOrigamizerとの差分
-
-Tomohiro Tachi, "Origamizing Polyhedral Surfaces" の方法と比べると、このリポジトリはまだ最初のごく一部だけを実装しています。現在の `cut` は紙を実際に切る線に近く、論文でいう「切らずに余白をtuckとして裏側へ隠す」処理にはなっていません。
-
-論文側の大きな流れは次の通りです。
-
-1. 入力多面体を、必要ならcutlineで位相的なdiskにする。
-2. 表面ポリゴンを平面上に合同に配置する。
-3. 隣接ポリゴンの間に edge-tucking molecule を入れる。
-4. 頂点周りに vertex-tucking molecule を入れる。
-5. molecule mesh 全体が凸な紙領域をタイルし、重ならず、妥当なcrease patternを持つようにする。
-6. 角度変数 `theta` と幅変数 `w` に対する等式・不等式を解く。
-7. 必要なら edge splitting でtuck moleculeを細分化し、条件を満たしやすくする。
-8. Voronoi folding、crimp fold、sink fold などを使ってtuckを裏側に隠す。
-
-現在の実装との対応は次の通りです。
-
-- 実装済み
-  - OBJ/STL読み込み
-  - 三角形化
-  - 面隣接グラフ作成
-  - ルート面からの単純な2D展開
-  - tree edgeをfold、non-tree edgeをcutとしてSVG/FOLD出力
-  - surface polygon / edge molecule / vertex molecule の実験的なデータ構造化
-  - 実験的な edge-tucking bridge へのcut pair置換
-  - 実験的な vertex-tucking molecule guide の生成
-- 未実装
-  - polygonal schemaとしてのcutline編集
-  - 表面ポリゴン間のgap生成
-  - edge-tucking molecule
-  - vertex-tucking molecule
-  - molecule mesh
-  - `theta` / `w` の等式制約と不等式制約
-  - two-step mapping
-  - remapping
-  - edge splitting
-  - tuck proxy
-  - Voronoi foldingによるvertex moleculeのcrease生成
-  - crimp/sink foldを含む3D側の妥当性チェック
-
-したがって、現状の出力は「切らない折り紙」ではなく、「切って組み立てる展開図」に近いです。
-
-## 切らないOrigamizerへ近づける実装順
-
-一気に論文全体を実装するより、次の順で段階的に進めるのが現実的です。
-
-1. **データ構造を分ける**
-   - surface mesh、molecule mesh、crease patternを別の構造として定義する。
-   - 現在の `Face2D` / `CreaseSegment` だけではtucking moleculeを表現しきれません。
-
-2. **cutではなくgapを作る**
-   - 隣接面を完全に共有辺で貼るのではなく、対応する辺同士の間に四角形領域を挿入する。
-   - これが edge-tucking molecule の土台になります。
-   - 現在の `--experimental-tucks` は、既存のcut pair同士をbridgeでつなぎ、頂点コピーを暫定的なvertex molecule guideで結ぶ段階です。
-
-3. **edge-tucking moleculeの最小実装**
-   - 論文の対称な等脚台形ケースに限定する。
-   - 対応する2本の辺を1本の谷折り軸で重ねるcreaseを生成する。
-
-4. **vertex-tucking moleculeの最小実装**
-   - 頂点周りのgapをN角形として作る。
-   - まずは凸なvertex moleculeだけを対象にし、Voronoi diagramベースのcreaseを生成する。
-   - 現在は頂点コピーを角度順に結び、中心への山折りガイドを出す暫定版です。次にVoronoi diagramベースへ置き換える必要があります。
-
-5. **2D妥当性チェック**
-   - molecule meshの自己交差、edge moleculeの反転、vertex moleculeの非凸化を検出する。
-   - 最初は「検出して失敗する」だけでもよいです。
-
-6. **two-step mapping**
-   - 角度 `theta` を先に解き、次に幅 `w` を解く構成にする。
-   - 論文の等式制約を線形代数で扱うため、ここからは `numpy` などの依存導入を検討すべきです。
-
-7. **不等式制約の最適化**
-   - `theta` と `w` の範囲条件、凸性条件、境界条件をペナルティ関数で解く。
-   - 失敗時はユーザーがcutlineや幅を編集できる余地を残す。
-
-8. **edge splitting**
-   - 条件を満たせないedge-tucking moleculeをdigonで分割する。
-   - これにより局所的にtuckを細くし、crease干渉やtuck幅制約を緩和する。
-
-9. **GUIでの対話編集**
-   - 論文のシステムと同様、完全自動だけでなく、cutline移動、molecule幅調整、分割/結合をGUIで触れるようにする。
-
-最初の実装ターゲットとしては、閉じた任意メッシュではなく、数枚の三角形からなるdisk状メッシュに限定して edge-tucking molecule と vertex-tucking molecule を出すところから始めるのが安全です。
+FOLDでは、展開によって分離した切断辺の各コピーを境界辺 `B` として保存します。偶然座標が一致した頂点も、ヒンジで接続されていなければ別の紙頂点として扱います。山折りの角度は負、谷折りは正です。単位と標準フィールドの定義は[FOLD仕様](https://github.com/edemaine/fold/blob/main/doc/spec.md)に従います。
 
 ## ファイル構成と役割
 
 - `mac_origamizer/geometry.py`
   - 2D/3Dベクトル、距離、外積、三角形の第三点配置、法線、符号付き二面角などの幾何ユーティリティ。
 - `mac_origamizer/mesh.py`
-  - `Mesh` データ構造、OBJ/STL読み込み、OBJ多角形面の三角形分割、辺と面の隣接表作成、簡易的な法線向き補正。
+  - `Mesh` データ構造、OBJ/STL読み込み、OBJ多角形面の三角形分割、辺と面の隣接表作成、頂点統合、自己交差検査と成分ごとの向き補正。
 - `mac_origamizer/unfold.py`
   - メッシュを2D展開図に変換する中心処理。面のスパニングツリー作成、2D三角形配置、crease/cut/boundary分類を行う。
 - `mac_origamizer/molecules.py`
-  - 現在の2D netから、実験的な `SurfacePolygon2D`、`EdgeTuckingMolecule2D`、`VertexTuckingMolecule2D`、`MoleculeMesh2D` を構築する。
+  - 現在の2D netから、表面パネル、`EdgeTuckingMolecule2D`、`VertexTuckingMolecule2D`、`MoleculeMesh2D` を構築する。
+- `mac_origamizer/single_sheet.py`
+  - 一枚紙の境界、辺と角のtuck、折り後の座標と各パネルの検証。
+- `mac_origamizer/paper.py`
+  - 正方形・長方形の余白に折り線を加え、用紙全体の折り後の座標を求める。
 - `mac_origamizer/tucking.py`
   - molecule meshからedge/vertex tucking guideのcreaseを生成する実験的な処理。
 - `mac_origamizer/exporters.py`
@@ -257,8 +134,8 @@ Tomohiro Tachi, "Origamizing Polyhedral Surfaces" の方法と比べると、こ
   - 依存パッケージなしのローカルHTTP GUI。アップロードされたOBJ/STLを `uploads/` に保存し、結果を `outputs/` に書き出す。
 - `mac_origamizer/__init__.py`
   - Pythonパッケージ初期化ファイル。
-- `tests/test_basic.py`
-  - テトラヘドロンを読み込み、展開、SVG/FOLD出力まで通ることを確認する最小テスト。
+- `tests/`
+  - 既存の展開・ガイドの回帰テスト、メッシュ診断、展開と一枚紙の幾何、FOLD往復、Web GUIのテスト。
 - `samples/`
   - 動作確認用のサンプルOBJファイル。
 - `outputs/`
@@ -278,17 +155,16 @@ Tomohiro Tachi, "Origamizing Polyhedral Surfaces" の方法と比べると、こ
 - `LICENSE`
   - MITライセンス本文。
 
+Reactの画面を編集するときは `frontend/src/` を変更し、次のコマンドで同梱JavaScriptを更新します。スタイルシートは `mac_origamizer/static/editor.css` にあります。
+
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run build
+```
+
 ## Development roadmap
 
-Possible next steps:
-
-- Implement overlap detection and an overlap-aware cut-tree search.
-- Add cut-tree optimization for cleaner and easier-to-assemble layouts.
-- Add FOLD import/export roundtripping tests.
-- Add DXF export.
-- Add real Origamizer-inspired tuck/molecule construction.
-- Add a SwiftUI wrapper or a bundled `.app` using `py2app`/Briefcase.
-- Add stronger mesh repair, validation, and normal-orientation tools.
+Further work includes general vertex molecules and crimp folds, layer ordering and folding motion, DXF export, and a bundled macOS application.
 
 ## License
 

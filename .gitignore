@@ -55,3 +55,6 @@ htmlcov/
 # Local databases
 *.sqlite3
 *.db
+
+# Frontend build dependencies
+frontend/node_modules/

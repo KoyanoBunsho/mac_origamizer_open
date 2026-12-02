@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from xml.etree import ElementTree
 
-from .cli import run
+from .cli import parse_cut, parse_pleat, run
 
 try:
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
-except ModuleNotFoundError:
+except ImportError:
     tk = None  # type: ignore[assignment]
 
 
@@ -17,12 +19,16 @@ if tk is not None:
         def __init__(self) -> None:
             super().__init__()
             self.title("Mac Origamizer Open")
-            self.geometry("680x360")
-            self.resizable(False, False)
+            self.geometry("750x730")
+            self.executor = ThreadPoolExecutor(max_workers=1)
+            self.protocol("WM_DELETE_WINDOW", self.close)
             self.input_var = tk.StringVar()
             self.output_var = tk.StringVar()
             self.fold_var = tk.BooleanVar(value=True)
-            self.tucks_var = tk.BooleanVar(value=False)
+            self.mode_var = tk.StringVar(value="Paper net")
+            self.candidate_var = tk.StringVar()
+            self.pleat_var = tk.StringVar()
+            self.cuts_var = tk.StringVar()
             self.root_var = tk.IntVar(value=0)
             self._build_ui()
 
@@ -65,21 +71,56 @@ if tk is not None:
             ttk.Checkbutton(opts, text="Also write .fold", variable=self.fold_var).pack(
                 side="left"
             )
-            ttk.Checkbutton(
+            ttk.Combobox(
                 opts,
-                text="Experimental tucks",
-                variable=self.tucks_var,
-            ).pack(side="left", padx=(24, 0))
+                state="readonly",
+                textvariable=self.mode_var,
+                width=18,
+                values=(
+                    "Paper net",
+                    "Square sheet",
+                    "Rectangular sheet",
+                    "Single sheet",
+                    "Tuck guides",
+                ),
+            ).pack(side="left", padx=12)
 
-            ttk.Button(
-                self, text="Generate crease pattern", command=self.generate
-            ).pack(anchor="w", **pad)
-
-            note = (
-                "This is an open starter implementation, not a byte-for-byte clone of Origamizer.\n"
-                "It creates a paper net by cutting non-tree mesh edges. Red = mountain, blue = valley, dashed black = cut."
+            settings = ttk.Frame(self)
+            settings.pack(fill="x", **pad)
+            ttk.Label(settings, text="Candidate (blank = auto)").pack(side="left")
+            ttk.Entry(settings, textvariable=self.candidate_var, width=4).pack(
+                side="left", padx=6
             )
-            ttk.Label(self, text=note, foreground="#555").pack(anchor="w", **pad)
+            ttk.Label(settings, text="Fixed cuts (e.g. 0-3, 2-5)").pack(
+                side="left", padx=6
+            )
+            ttk.Entry(settings, textvariable=self.cuts_var).pack(
+                side="left", fill="x", expand=True
+            )
+            ttk.Label(settings, text="Pleat (edge:width)").pack(side="left", padx=6)
+            ttk.Entry(settings, textvariable=self.pleat_var, width=10).pack(side="left")
+            self.generate_button = ttk.Button(
+                self, text="Generate crease pattern", command=self.generate
+            )
+            self.generate_button.pack(anchor="w", **pad)
+            self.progress = ttk.Progressbar(self, mode="indeterminate")
+            self.progress.pack(fill="x", padx=14)
+            self.canvas = tk.Canvas(
+                self, background="white", height=240, highlightthickness=0
+            )
+            self.canvas.pack(fill="both", expand=True, **pad)
+            self.details = tk.Text(self, height=5, wrap="word", state="disabled")
+            self.details.pack(fill="x", **pad)
+
+        def close(self):
+            self.executor.shutdown(wait=False, cancel_futures=True)
+            self.destroy()
+
+        def show_details(self, text):
+            self.details.configure(state="normal")
+            self.details.delete("1.0", "end")
+            self.details.insert("end", text)
+            self.details.configure(state="disabled")
 
         def choose_input(self) -> None:
             path = filedialog.askopenfilename(
@@ -87,8 +128,13 @@ if tk is not None:
             )
             if not path:
                 return
+            previous = self.input_var.get()
             self.input_var.set(path)
-            if not self.output_var.get():
+            if (
+                not self.output_var.get()
+                or previous
+                and self.output_var.get() == str(Path(previous).with_suffix(".svg"))
+            ):
                 self.output_var.set(str(Path(path).with_suffix(".svg")))
 
         def choose_output(self) -> None:
@@ -115,35 +161,81 @@ if tk is not None:
                 else None
             )
             try:
-                svg, fold, warnings = run(
+                candidate = self.candidate_var.get().strip()
+                future = self.executor.submit(
+                    run,
                     input_path,
                     output_path,
                     fold_path,
                     self.root_var.get(),
-                    experimental_tucks=self.tucks_var.get(),
+                    pleat=parse_pleat(self.pleat_var.get())
+                    if self.pleat_var.get().strip()
+                    else None,
+                    candidate=int(candidate) if candidate else None,
+                    fixed_cuts=[
+                        parse_cut(s)
+                        for s in self.cuts_var.get().split(",")
+                        if s.strip()
+                    ],
+                    single_sheet=self.mode_var.get() == "Single sheet",
+                    paper_shape={
+                        "Square sheet": "square",
+                        "Rectangular sheet": "rectangle",
+                    }.get(self.mode_var.get()),
+                    experimental_tucks=self.mode_var.get() == "Tuck guides",
                 )
-            except Exception as e:
-                messagebox.showerror("Generation failed", str(e))
+            except (ValueError, tk.TclError) as exc:
+                messagebox.showerror("Invalid layout option", str(exc))
                 return
-            msg = f"Wrote:\n{svg}"
-            if fold:
-                msg += f"\n{fold}"
-            if warnings:
-                msg += "\n\nWarnings:\n" + "\n".join(warnings)
-            messagebox.showinfo("Done", msg)
+            self.generate_button.state(["disabled"])
+            self.progress.start()
+            self.canvas.delete("all")
+            self.show_details("Generating…")
+            self.after(80, self.finish, future)
+
+        def finish(self, future):
+            if not future.done():
+                self.after(80, self.finish, future)
+                return
+            self.progress.stop()
+            self.generate_button.state(["!disabled"])
+            try:
+                svg, fold, warnings = future.result()
+                doc = ElementTree.parse(svg)
+                scale = (
+                    min(self.canvas.winfo_width(), self.canvas.winfo_height()) / 1000
+                )
+                for line in doc.iter("{http://www.w3.org/2000/svg}line"):
+                    coords = [
+                        float(line.attrib[k]) * scale for k in ("x1", "y1", "x2", "y2")
+                    ]
+                    dash = tuple(map(int, line.get("stroke-dasharray", "").split()))
+                    self.canvas.create_line(*coords, fill=line.get("stroke"), dash=dash)
+                self.show_details(
+                    "\n".join([str(svg), *([str(fold)] if fold else []), *warnings])
+                )
+            except Exception as exc:
+                self.show_details(str(exc))
+                messagebox.showerror("Generation failed", str(exc))
 
 else:
     App = None  # type: ignore[assignment]
 
 
 def main() -> None:
-    if tk is None:
-        print("Tkinterが使えないPythonなので、ブラウザ版GUIを起動します。")
-        from .web_gui import main as web_main
+    if tk is not None:
+        try:
+            app = App()
+        except tk.TclError as exc:
+            print(f"Tkの初期化に失敗しました。{exc}")
+        else:
+            app.mainloop()
+            return
 
-        web_main([])
-        return
-    App().mainloop()  # type: ignore[union-attr]
+    from .web_gui import main as web_main
+
+    print("ブラウザ版GUIを起動します。")
+    web_main([])
 
 
 if __name__ == "__main__":

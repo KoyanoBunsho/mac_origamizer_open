@@ -1,13 +1,15 @@
 from __future__ import annotations
 
-from collections import deque
+from collections import defaultdict
 from dataclasses import dataclass
-from math import atan2
-from typing import Optional
+from heapq import heappop, heappush
+from math import degrees, floor, sqrt
+from random import Random
+from statistics import median
+from typing import Iterable
 
-from .geometry import (Vec2, Vec3, dist3, place_third_point, polygon_area_2d,
-                       signed_dihedral)
-from .mesh import Mesh
+from .geometry import Vec2, Vec3, dist3, signed_dihedral, triangles_overlap
+from .mesh import Edge, Mesh
 
 
 @dataclass
@@ -34,6 +36,8 @@ class CreaseSegment:
     b: Vec2
     kind: str  # boundary, cut, mountain, valley, flat
     edge: tuple[int, int]
+    angle: float | None = None  # FOLD degrees, negative for mountain
+    face_ids: tuple[int, ...] = ()
 
 
 @dataclass
@@ -41,9 +45,14 @@ class UnfoldedPattern:
     faces: list[Face2D]
     creases: list[CreaseSegment]
     warnings: list[str]
+    unit: str = "unit"
+    folded_vertices: dict[int, Vec3] | None = None  # keyed by face vertex ID
+    surface_sources: list[int | None] | None = None
+    paper_shape: str | None = None
 
     def bounds(self) -> tuple[float, float, float, float]:
         pts = [p for f in self.faces for p in f.points]
+        pts.extend(p for c in self.creases for p in (c.a, c.b))
         return (
             min(p.x for p in pts),
             min(p.y for p in pts),
@@ -52,157 +61,217 @@ class UnfoldedPattern:
         )
 
 
-def _ordered_edge_in_face(
-    face: tuple[int, int, int], edge: tuple[int, int]
-) -> tuple[int, int]:
-    e = set(edge)
-    for i in range(3):
-        a, b = face[i], face[(i + 1) % 3]
-        if {a, b} == e:
-            return a, b
-    raise ValueError("edge not in face")
+def _place_face(mesh, fi, u, v, a, b):
+    face = mesh.faces[fi]
+    w = next(i for i in face if i not in (u, v))
+    base = (mesh.vertices[v] - mesh.vertices[u]).normalized()
+    arm = mesh.vertices[w] - mesh.vertices[u]
+    along = (b - a).normalized()
+    side = 1 if face[(face.index(u) + 1) % 3] == v else -1
+    perp = Vec2(-along.y, along.x) * side
+    points = {u: a, v: b, w: a + along * arm.dot(base) + perp * base.cross(arm).norm()}
+    return Face2D(fi, face, tuple(points[i] for i in face))
 
 
-def _third_vertex(face: tuple[int, int, int], edge: tuple[int, int]) -> int:
-    e = set(edge)
-    for v in face:
-        if v not in e:
-            return v
-    raise ValueError("no third vertex")
+class _FaceIndex:
+    """Uniform grid with a separate bucket for unusually large triangles."""
+
+    def __init__(self, cell):
+        self.cell = cell
+        self.grid = defaultdict(list)
+        self.large = []
+        self.all = []
+
+    def cells(self, points):
+        xs = [floor(p.x / self.cell) for p in points]
+        ys = [floor(p.y / self.cell) for p in points]
+        if (max(xs) - min(xs) + 1) * (max(ys) - min(ys) + 1) > 256:
+            return []
+        return [
+            (x, y)
+            for x in range(min(xs), max(xs) + 1)
+            for y in range(min(ys), max(ys) + 1)
+        ]
+
+    def collides(self, points):
+        cells = self.cells(points)
+        ids = (
+            set(i for k in cells for i in self.grid.get(k, ()))
+            if cells
+            else range(len(self.all))
+        )
+        return any(triangles_overlap(points, self.all[i]) for i in ids) or any(
+            triangles_overlap(points, t) for t in self.large
+        )
+
+    def add(self, points):
+        cells = self.cells(points)
+        if not cells:
+            self.large.append(points)
+        for k in cells:
+            self.grid[k].append(len(self.all))
+        self.all.append(points)
 
 
-def _root_face_2d(mesh: Mesh, fi: int) -> Face2D:
-    a, b, c = mesh.faces[fi]
-    va, vb, vc = mesh.vertices[a], mesh.vertices[b], mesh.vertices[c]
-    ab = dist3(va, vb)
-    ac = dist3(va, vc)
-    bc = dist3(vb, vc)
-    p0 = Vec2(0.0, 0.0)
-    p1 = Vec2(ab, 0.0)
-    p2 = place_third_point(p0, p1, ac, bc, +1.0)
-    return Face2D(fi, (a, b, c), (p0, p1, p2))
+def _pack_pieces(placed, islands, gap, root):
+    """Pack bounding boxes in shelves, keeping the requested root at its origin."""
+    sizes = []
+    for faces in islands:
+        points = [p for i in faces for p in placed[i].points]
+        left, right = min(p.x for p in points), max(p.x for p in points)
+        bottom, top = min(p.y for p in points), max(p.y for p in points)
+        sizes.append((top - bottom, right - left, bottom, left, faces))
+    if len(sizes) == 1:
+        h, w, *_ = sizes[0]
+        return w, h
+    target = max(
+        max(w for h, w, *_ in sizes),
+        sqrt(sum((w + gap) * (h + gap) for h, w, *_ in sizes)),
+    )
+    offsets = {}
+    x = y = row_height = width = 0.0
+    for h, w, bottom, left, faces in sorted(
+        sizes, key=lambda item: (-item[0], -item[1])
+    ):
+        if x and x + w > target:
+            y += row_height + gap
+            x = row_height = 0.0
+        delta = Vec2(x - left, y - bottom)
+        offsets.update((i, delta) for i in faces)
+        width = max(width, x + w)
+        row_height = max(row_height, h)
+        x += w + gap
+    for i, face in placed.items():
+        offset = offsets[i] - offsets[root]
+        placed[i] = Face2D(i, face.vertex_ids, tuple(p + offset for p in face.points))
+    return width, y + row_height
 
 
-def _place_neighbor(
-    mesh: Mesh, placed: Face2D, neighbor_fi: int, edge: tuple[int, int]
-) -> Face2D:
-    nf = mesh.faces[neighbor_fi]
-    e0, e1 = edge
-    a2 = placed.point_for_vertex(e0)
-    b2 = placed.point_for_vertex(e1)
-    third = _third_vertex(nf, edge)
-    ac = dist3(mesh.vertices[e0], mesh.vertices[third])
-    bc = dist3(mesh.vertices[e1], mesh.vertices[third])
+def _layout(mesh, seeds, adj, costs, cell, attempt):
+    placed = {}
+    tree = set()
+    islands = []
+    rng = Random(attempt)
+    for seed in seeds:
+        if seed in placed:
+            continue
+        index = _FaceIndex(cell)
+        piece = {}
+        frontier = []
 
-    c_plus = place_third_point(a2, b2, ac, bc, +1.0)
-    c_minus = place_third_point(a2, b2, ac, bc, -1.0)
+        def accept(face, depth):
+            fi = face.face_index
+            piece[fi] = face
+            index.add(face.points)
+            for nb, edge in adj[fi]:
+                if nb not in piece and nb not in placed:
+                    priority = costs[edge]
+                    if attempt == 1:
+                        priority = depth
+                    elif attempt >= 2:
+                        priority += 2 * rng.random()
+                    heappush(frontier, (priority, depth, edge, fi, nb))
 
-    # Put the new triangle on the opposite side of the shared edge from the
-    # already placed triangle. This creates a conventional paper net.
-    base = b2 - a2
-    old_side = base.cross(placed.centroid() - a2)
-    plus_side = base.cross(c_plus - a2)
-    c2 = c_plus if old_side * plus_side < 0 else c_minus
+        u, v, _ = mesh.faces[seed]
+        length = dist3(mesh.vertices[u], mesh.vertices[v])
+        accept(_place_face(mesh, seed, u, v, Vec2(0, 0), Vec2(length, 0)), 0)
+        while frontier:
+            _, depth, edge, par, nb = heappop(frontier)
+            if nb in piece or nb in placed:
+                continue
+            u, v = edge
+            parent = piece[par]
+            face = _place_face(
+                mesh, nb, u, v, parent.point_for_vertex(u), parent.point_for_vertex(v)
+            )
+            if not index.collides(face.points):
+                tree.add(edge)
+                accept(face, depth + 1)
+        islands.append(list(piece))
+        placed.update(piece)
+    width, height = _pack_pieces(placed, islands, cell, seeds[0])
+    return placed, tree, len(islands), width, height
 
-    point_map = {e0: a2, e1: b2, third: c2}
-    return Face2D(neighbor_fi, nf, tuple(point_map[v] for v in nf))
 
-
-def _spanning_tree(
-    mesh: Mesh, root: int = 0
-) -> tuple[dict[int, tuple[int, tuple[int, int]]], set[tuple[int, int]]]:
+def unfold_mesh(
+    mesh: Mesh,
+    root_face: int = 0,
+    *,
+    candidates: int = 4,
+    fixed_cuts: Iterable[Edge] = (),
+    candidate: int | None = None,
+    flip_side: bool = False,
+) -> UnfoldedPattern:
+    """Grow collision-free nets and pack any remaining pieces alongside them."""
+    mesh = mesh.ensure_consistent_normals()
+    if not 0 <= root_face < len(mesh.faces):
+        raise ValueError("root_face out of range")
+    if candidates < 1 or candidate is not None and candidate < 0:
+        raise ValueError(
+            "candidates must be positive and candidate index must be nonnegative"
+        )
     e2f = mesh.edge_to_faces()
-    adj: dict[int, list[tuple[int, tuple[int, int]]]] = {
-        i: [] for i in range(len(mesh.faces))
-    }
+    cuts = {tuple(sorted(edge)) for edge in fixed_cuts}
+    unknown = cuts - {e for e, fs in e2f.items() if len(fs) == 2}
+    if unknown:
+        raise ValueError(f"fixed cut is not a shared edge: {min(unknown)}")
+    adj = defaultdict(list)
+    lengths = {e: dist3(mesh.vertices[e[0]], mesh.vertices[e[1]]) for e in e2f}
+    cell = median(lengths.values())
+    angles, costs = {}, {}
     for e, fs in e2f.items():
         if len(fs) == 2:
             a, b = fs
-            adj[a].append((b, e))
-            adj[b].append((a, e))
-
-    parent: dict[int, tuple[int, tuple[int, int]]] = {}
-    tree_edges: set[tuple[int, int]] = set()
-    seen = {root}
-    q = deque([root])
-    while q:
-        cur = q.popleft()
-        # Prefer short-ish edges by original vertex id order; deterministic.
-        for nb, e in sorted(adj[cur], key=lambda item: item[1]):
-            if nb in seen:
-                continue
-            seen.add(nb)
-            parent[nb] = (cur, e)
-            tree_edges.add(e)
-            q.append(nb)
-    return parent, tree_edges
-
-
-def unfold_mesh(mesh: Mesh, root_face: int = 0) -> UnfoldedPattern:
-    """Unfold a triangular mesh into a single paper net.
-
-    This is a practical starter net algorithm, not the full Origamizer tuck-molecule
-    algorithm. It cuts non-tree mesh edges and keeps tree edges as folds.
-    """
-    mesh.validate()
-    if root_face < 0 or root_face >= len(mesh.faces):
-        raise ValueError("root_face out of range")
-
-    parent, tree_edges = _spanning_tree(mesh, root_face)
-    placed: dict[int, Face2D] = {root_face: _root_face_2d(mesh, root_face)}
-    q = deque([root_face])
-    children: dict[int, list[tuple[int, tuple[int, int]]]] = {}
-    for child, (par, edge) in parent.items():
-        children.setdefault(par, []).append((child, edge))
-
-    while q:
-        cur = q.popleft()
-        for child, edge in children.get(cur, []):
-            placed[child] = _place_neighbor(mesh, placed[cur], child, edge)
-            q.append(child)
-
-    warnings: list[str] = []
-    if len(placed) != len(mesh.faces):
-        warnings.append(
-            f"Only unfolded {len(placed)} of {len(mesh.faces)} faces; mesh may be disconnected."
-        )
-
-    e2f = mesh.edge_to_faces()
-    creases: list[CreaseSegment] = []
-    added: set[tuple[str, tuple[int, int]]] = set()
-
-    for e, fs in sorted(e2f.items()):
-        visible_fs = [fi for fi in fs if fi in placed]
-        if not visible_fs:
-            continue
-        f0 = placed[visible_fs[0]]
-        a2, b2 = f0.point_for_vertex(e[0]), f0.point_for_vertex(e[1])
-        if len(fs) == 1:
-            kind = "boundary"
-        elif e in tree_edges and len(fs) == 2:
-            angle = signed_dihedral(
-                mesh.vertices, mesh.faces[fs[0]], mesh.faces[fs[1]], e
+            angle = -degrees(
+                signed_dihedral(mesh.vertices, mesh.faces[a], mesh.faces[b], e)
             )
-            if abs(angle) < 1e-5:
-                kind = "flat"
-            else:
-                kind = "mountain" if angle > 0 else "valley"
+            angles[e] = 0.0 if abs(angle) < 1e-7 else angle
+            if e not in cuts:
+                adj[a].append((b, e))
+                adj[b].append((a, e))
+                costs[e] = abs(angle) / 180 - lengths[e] / cell
+    seeds = [root_face] + [i for i in range(len(mesh.faces)) if i != root_face]
+    best = None
+    for attempt in [candidate] if candidate is not None else range(candidates):
+        placed, tree, pieces, width, height = _layout(
+            mesh, seeds, adj, costs, cell, attempt
+        )
+        cut_length = sum(lengths[e] for e in angles if e not in tree)
+        score = (
+            pieces,
+            sum(angles[e] == 0 for e in angles if e not in tree),
+            cut_length / cell + width * height / cell**2 + max(width, height) / cell,
+        )
+        if best is None or score < best:
+            best = score
+            result = placed, tree, pieces
+    placed, tree, pieces = result
+    warnings = mesh.warnings.copy()
+    if pieces > 1:
+        warnings.append(
+            f"Packed all {len(placed)} faces into {pieces} separate pieces."
+        )
+    if flip_side:
+        placed = {
+            i: Face2D(
+                i,
+                f.vertex_ids[::-1],
+                tuple(Vec2(-p.x, p.y) for p in reversed(f.points)),
+            )
+            for i, f in placed.items()
+        }
+    creases = []
+    for edge, fs in sorted(e2f.items()):
+        angle = angles.get(edge, 0) * (-1 if flip_side else 1)
+        if edge in tree:
+            kind = "mountain" if angle < 0 else "valley" if angle > 0 else "flat"
+            groups = [tuple(fs)]
         else:
-            kind = "cut"
-
-        # For cut edges, each cut copy on the net is useful, so add all visible copies.
-        if kind == "cut" and len(visible_fs) > 1:
-            for fi in visible_fs:
-                ff = placed[fi]
-                creases.append(
-                    CreaseSegment(
-                        ff.point_for_vertex(e[0]), ff.point_for_vertex(e[1]), kind, e
-                    )
-                )
-        else:
-            key = (kind, e)
-            if key not in added:
-                creases.append(CreaseSegment(a2, b2, kind, e))
-                added.add(key)
-
+            kind = "boundary" if len(fs) == 1 else "cut"
+            angle = 0
+            groups = [(i,) for i in fs]
+        for group in groups:
+            face = placed[group[0]]
+            a, b = (face.point_for_vertex(v) for v in edge)
+            creases.append(CreaseSegment(a, b, kind, edge, angle, group))
     return UnfoldedPattern([placed[i] for i in sorted(placed)], creases, warnings)

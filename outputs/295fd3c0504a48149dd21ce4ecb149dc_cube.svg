@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" data-paper-shape="square" data-paper-width="8" data-paper-height="8" data-paper-unit="unit">
+<rect width="100%" height="100%" fill="white"/>
+<title>mac-origamizer-open crease pattern</title>
+<desc>The outer four sides are the edges of the uncut paper. Reoriented 12 face(s).</desc>
+<g fill="rgba(0,0,0,0.025)" stroke="none">
+<polygon points="125.000,500.000 125.000,750.000 375.000,500.000"/>
+<polygon points="125.000,750.000 125.000,500.000 0.000,625.000"/>
+<polygon points="125.000,250.000 0.000,375.000 62.500,406.250"/>
+<polygon points="0.000,375.000 0.000,500.000 62.500,406.250"/>
+<polygon points="0.000,500.000 125.000,500.000 62.500,406.250"/>
+<polygon points="125.000,500.000 125.000,250.000 62.500,406.250"/>
+<polygon points="0.000,500.000 0.000,625.000 125.000,500.000"/>
+<polygon points="375.000,500.000 125.000,750.000 375.000,750.000"/>
+<polygon points="125.000,750.000 0.000,625.000 0.000,750.000"/>
+<polygon points="125.000,250.000 0.000,250.000 0.000,375.000"/>
+<polygon points="625.000,500.000 875.000,500.000 875.000,250.000"/>
+<polygon points="875.000,250.000 875.000,500.000 1000.000,375.000"/>
+<polygon points="875.000,500.000 875.000,750.000 937.500,593.750"/>
+<polygon points="875.000,750.000 1000.000,625.000 937.500,593.750"/>
+<polygon points="1000.000,625.000 1000.000,500.000 937.500,593.750"/>
+<polygon points="1000.000,500.000 875.000,500.000 937.500,593.750"/>
+<polygon points="875.000,500.000 1000.000,500.000 1000.000,375.000"/>
+<polygon points="625.000,250.000 625.000,500.000 875.000,250.000"/>
+<polygon points="875.000,250.000 1000.000,375.000 1000.000,250.000"/>
+<polygon points="875.000,750.000 1000.000,750.000 1000.000,625.000"/>
+<polygon points="625.000,250.000 875.000,250.000 875.000,0.000"/>
+<polygon points="875.000,250.000 1000.000,250.000 937.500,156.250"/>
+<polygon points="1000.000,250.000 1000.000,125.000 937.500,156.250"/>
+<polygon points="1000.000,125.000 875.000,0.000 937.500,156.250"/>
+<polygon points="875.000,0.000 875.000,250.000 937.500,156.250"/>
+<polygon points="625.000,250.000 875.000,0.000 625.000,0.000"/>
+<polygon points="1000.000,125.000 1000.000,0.000 875.000,0.000"/>
+<polygon points="375.000,250.000 625.000,500.000 625.000,250.000"/>
+<polygon points="375.000,250.000 375.000,0.000 125.000,0.000"/>
+<polygon points="875.000,750.000 1000.000,875.000 1000.000,750.000"/>
+<polygon points="375.000,250.000 375.000,500.000 625.000,500.000"/>
+<polygon points="125.000,250.000 375.000,250.000 125.000,0.000"/>
+<polygon points="875.000,750.000 875.000,1000.000 937.500,906.250"/>
+<polygon points="875.000,1000.000 1000.000,1000.000 937.500,906.250"/>
+<polygon points="1000.000,1000.000 1000.000,875.000 937.500,906.250"/>
+<polygon points="1000.000,875.000 875.000,750.000 937.500,906.250"/>
+<polygon points="375.000,500.000 625.000,750.000 625.000,500.000"/>
+<polygon points="0.000,125.000 125.000,250.000 62.500,93.750"/>
+<polygon points="125.000,250.000 125.000,0.000 62.500,93.750"/>
+<polygon points="125.000,0.000 0.000,0.000 62.500,93.750"/>
+<polygon points="0.000,0.000 0.000,125.000 62.500,93.750"/>
+<polygon points="875.000,750.000 625.000,750.000 875.000,1000.000"/>
+<polygon points="375.000,500.000 375.000,750.000 625.000,750.000"/>
+<polygon points="0.000,125.000 0.000,250.000 125.000,250.000"/>
+<polygon points="625.000,750.000 625.000,1000.000 875.000,1000.000"/>
+<polygon points="375.000,750.000 125.000,1000.000 375.000,1000.000"/>
+<polygon points="0.000,875.000 0.000,1000.000 125.000,1000.000"/>
+<polygon points="375.000,750.000 125.000,750.000 125.000,1000.000"/>
+<polygon points="125.000,750.000 0.000,750.000 62.500,843.750"/>
+<polygon points="0.000,750.000 0.000,875.000 62.500,843.750"/>
+<polygon points="0.000,875.000 125.000,1000.000 62.500,843.750"/>
+<polygon points="125.000,1000.000 125.000,750.000 62.500,843.750"/>
+<polygon points="375.000,750.000 375.000,1000.000 500.000,875.000"/>
+<polygon points="500.000,875.000 375.000,1000.000 625.000,1000.000"/>
+<polygon points="375.000,750.000 500.000,875.000 625.000,750.000"/>
+<polygon points="625.000,750.000 500.000,875.000 625.000,1000.000"/>
+<polygon points="625.000,500.000 625.000,750.000 750.000,625.000"/>
+<polygon points="750.000,625.000 625.000,750.000 875.000,750.000"/>
+<polygon points="625.000,500.000 750.000,625.000 875.000,500.000"/>
+<polygon points="875.000,500.000 750.000,625.000 875.000,750.000"/>
+<polygon points="375.000,500.000 375.000,250.000 250.000,375.000"/>
+<polygon points="125.000,250.000 250.000,375.000 375.000,250.000"/>
+<polygon points="375.000,500.000 250.000,375.000 125.000,500.000"/>
+<polygon points="125.000,250.000 125.000,500.000 250.000,375.000"/>
+<polygon points="500.000,125.000 625.000,250.000 625.000,0.000"/>
+<polygon points="500.000,125.000 625.000,0.000 375.000,0.000"/>
+<polygon points="625.000,250.000 500.000,125.000 375.000,250.000"/>
+<polygon points="375.000,250.000 500.000,125.000 375.000,0.000"/>
+</g>
+<g fill="none" stroke-linecap="round">
+<line x1="125.000" y1="500.000" x2="125.000" y2="750.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (0, 1)</title></line>
+<line x1="125.000" y1="750.000" x2="375.000" y2="500.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (1, 2)</title></line>
+<line x1="125.000" y1="500.000" x2="375.000" y2="500.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (0, 2)</title></line>
+<line x1="125.000" y1="500.000" x2="0.000" y2="625.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (0, 3)</title></line>
+<line x1="125.000" y1="750.000" x2="0.000" y2="625.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (1, 3)</title></line>
+<line x1="125.000" y1="250.000" x2="0.000" y2="375.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (4, 5)</title></line>
+<line x1="0.000" y1="375.000" x2="0.000" y2="500.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (5, 6)</title></line>
+<line x1="125.000" y1="500.000" x2="0.000" y2="500.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (0, 6)</title></line>
+<line x1="125.000" y1="500.000" x2="125.000" y2="250.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (0, 4)</title></line>
+<line x1="0.000" y1="625.000" x2="0.000" y2="500.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (3, 6)</title></line>
+<line x1="125.000" y1="750.000" x2="375.000" y2="750.000" stroke="#d22" stroke-width="1.4" stroke-dasharray="8 4 2 4"><title>mountain edge (1, 7)</title></line>
+<line x1="375.000" y1="500.000" x2="375.000" y2="750.000" stroke="#d22" stroke-width="1.4" stroke-dasharray="8 4 2 4"><title>mountain edge (2, 7)</title></line>
+<line x1="0.000" y1="625.000" x2="0.000" y2="750.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (3, 8)</title></line>
+<line x1="125.000" y1="750.000" x2="0.000" y2="750.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (1, 8)</title></line>
+<line x1="125.000" y1="250.000" x2="0.000" y2="250.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (4, 9)</title></line>
+<line x1="0.000" y1="375.000" x2="0.000" y2="250.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (5, 9)</title></line>
+<line x1="625.000" y1="500.000" x2="875.000" y2="500.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (10, 11)</title></line>
+<line x1="875.000" y1="500.000" x2="875.000" y2="250.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (11, 12)</title></line>
+<line x1="625.000" y1="500.000" x2="875.000" y2="250.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (10, 12)</title></line>
+<line x1="875.000" y1="500.000" x2="1000.000" y2="375.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (11, 13)</title></line>
+<line x1="875.000" y1="250.000" x2="1000.000" y2="375.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (12, 13)</title></line>
+<line x1="875.000" y1="500.000" x2="875.000" y2="750.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (11, 14)</title></line>
+<line x1="875.000" y1="750.000" x2="1000.000" y2="625.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (14, 15)</title></line>
+<line x1="1000.000" y1="625.000" x2="1000.000" y2="500.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (15, 16)</title></line>
+<line x1="875.000" y1="500.000" x2="1000.000" y2="500.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (11, 16)</title></line>
+<line x1="1000.000" y1="375.000" x2="1000.000" y2="500.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (13, 16)</title></line>
+<line x1="625.000" y1="500.000" x2="625.000" y2="250.000" stroke="#d22" stroke-width="1.4" stroke-dasharray="8 4 2 4"><title>mountain edge (10, 17)</title></line>
+<line x1="875.000" y1="250.000" x2="625.000" y2="250.000" stroke="#d22" stroke-width="1.4" stroke-dasharray="8 4 2 4"><title>mountain edge (12, 17)</title></line>
+<line x1="1000.000" y1="375.000" x2="1000.000" y2="250.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (13, 18)</title></line>
+<line x1="875.000" y1="250.000" x2="1000.000" y2="250.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (12, 18)</title></line>
+<line x1="875.000" y1="750.000" x2="1000.000" y2="750.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (14, 19)</title></line>
+<line x1="1000.000" y1="625.000" x2="1000.000" y2="750.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (15, 19)</title></line>
+<line x1="875.000" y1="250.000" x2="875.000" y2="0.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (12, 20)</title></line>
+<line x1="625.000" y1="250.000" x2="875.000" y2="0.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (17, 20)</title></line>
+<line x1="1000.000" y1="250.000" x2="1000.000" y2="125.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (18, 21)</title></line>
+<line x1="875.000" y1="0.000" x2="1000.000" y2="125.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (20, 21)</title></line>
+<line x1="875.000" y1="0.000" x2="625.000" y2="0.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (20, 22)</title></line>
+<line x1="625.000" y1="250.000" x2="625.000" y2="0.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (17, 22)</title></line>
+<line x1="1000.000" y1="125.000" x2="1000.000" y2="0.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (21, 23)</title></line>
+<line x1="875.000" y1="0.000" x2="1000.000" y2="0.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (20, 23)</title></line>
+<line x1="625.000" y1="500.000" x2="375.000" y2="250.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (10, 24)</title></line>
+<line x1="625.000" y1="250.000" x2="375.000" y2="250.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (17, 24)</title></line>
+<line x1="375.000" y1="250.000" x2="375.000" y2="0.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (24, 25)</title></line>
+<line x1="375.000" y1="0.000" x2="125.000" y2="0.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (25, 26)</title></line>
+<line x1="375.000" y1="250.000" x2="125.000" y2="0.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (24, 26)</title></line>
+<line x1="875.000" y1="750.000" x2="1000.000" y2="875.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (14, 27)</title></line>
+<line x1="1000.000" y1="750.000" x2="1000.000" y2="875.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (19, 27)</title></line>
+<line x1="375.000" y1="500.000" x2="375.000" y2="250.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (2, 24)</title></line>
+<line x1="375.000" y1="500.000" x2="625.000" y2="500.000" stroke="#d22" stroke-width="1.4" stroke-dasharray="8 4 2 4"><title>mountain edge (2, 10)</title></line>
+<line x1="125.000" y1="250.000" x2="375.000" y2="250.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (4, 24)</title></line>
+<line x1="125.000" y1="250.000" x2="125.000" y2="0.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (4, 26)</title></line>
+<line x1="875.000" y1="750.000" x2="875.000" y2="1000.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (14, 28)</title></line>
+<line x1="875.000" y1="1000.000" x2="1000.000" y2="1000.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (28, 29)</title></line>
+<line x1="1000.000" y1="875.000" x2="1000.000" y2="1000.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (27, 29)</title></line>
+<line x1="375.000" y1="500.000" x2="625.000" y2="750.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (2, 30)</title></line>
+<line x1="625.000" y1="500.000" x2="625.000" y2="750.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (10, 30)</title></line>
+<line x1="125.000" y1="250.000" x2="0.000" y2="125.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (4, 31)</title></line>
+<line x1="125.000" y1="0.000" x2="0.000" y2="0.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (26, 32)</title></line>
+<line x1="0.000" y1="125.000" x2="0.000" y2="0.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (31, 32)</title></line>
+<line x1="875.000" y1="750.000" x2="625.000" y2="750.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (14, 30)</title></line>
+<line x1="875.000" y1="1000.000" x2="625.000" y2="750.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (28, 30)</title></line>
+<line x1="375.000" y1="750.000" x2="625.000" y2="750.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (7, 30)</title></line>
+<line x1="0.000" y1="250.000" x2="0.000" y2="125.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (9, 31)</title></line>
+<line x1="625.000" y1="750.000" x2="625.000" y2="1000.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (30, 33)</title></line>
+<line x1="875.000" y1="1000.000" x2="625.000" y2="1000.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (28, 33)</title></line>
+<line x1="375.000" y1="750.000" x2="125.000" y2="1000.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (7, 34)</title></line>
+<line x1="125.000" y1="1000.000" x2="375.000" y2="1000.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (34, 35)</title></line>
+<line x1="375.000" y1="750.000" x2="375.000" y2="1000.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (7, 35)</title></line>
+<line x1="0.000" y1="875.000" x2="0.000" y2="1000.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (36, 37)</title></line>
+<line x1="125.000" y1="1000.000" x2="0.000" y2="1000.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (34, 37)</title></line>
+<line x1="125.000" y1="1000.000" x2="0.000" y2="875.000" stroke="#888888" stroke-width="1.0" stroke-dasharray="2 3"><title>flat edge (34, 36)</title></line>
+<line x1="125.000" y1="750.000" x2="125.000" y2="1000.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (1, 34)</title></line>
+<line x1="0.000" y1="750.000" x2="0.000" y2="875.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (8, 36)</title></line>
+<line x1="375.000" y1="1000.000" x2="500.000" y2="875.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (35, 38)</title></line>
+<line x1="375.000" y1="750.000" x2="500.000" y2="875.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (7, 38)</title></line>
+<line x1="625.000" y1="1000.000" x2="375.000" y2="1000.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (33, 35)</title></line>
+<line x1="625.000" y1="1000.000" x2="500.000" y2="875.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (33, 38)</title></line>
+<line x1="625.000" y1="750.000" x2="500.000" y2="875.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (30, 38)</title></line>
+<line x1="625.000" y1="750.000" x2="750.000" y2="625.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (30, 39)</title></line>
+<line x1="625.000" y1="500.000" x2="750.000" y2="625.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (10, 39)</title></line>
+<line x1="875.000" y1="750.000" x2="750.000" y2="625.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (14, 39)</title></line>
+<line x1="875.000" y1="500.000" x2="750.000" y2="625.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (11, 39)</title></line>
+<line x1="375.000" y1="250.000" x2="250.000" y2="375.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (24, 40)</title></line>
+<line x1="375.000" y1="500.000" x2="250.000" y2="375.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (2, 40)</title></line>
+<line x1="125.000" y1="250.000" x2="250.000" y2="375.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (4, 40)</title></line>
+<line x1="125.000" y1="500.000" x2="250.000" y2="375.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (0, 40)</title></line>
+<line x1="625.000" y1="250.000" x2="500.000" y2="125.000" stroke="#00a2c7" stroke-width="1.4" stroke-dasharray="3 5"><title>tuck_valley edge (17, 41)</title></line>
+<line x1="625.000" y1="0.000" x2="500.000" y2="125.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (22, 41)</title></line>
+<line x1="625.000" y1="0.000" x2="375.000" y2="0.000" stroke="#000000" stroke-width="2.0"><title>boundary edge (22, 25)</title></line>
+<line x1="375.000" y1="0.000" x2="500.000" y2="125.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (25, 41)</title></line>
+<line x1="375.000" y1="250.000" x2="500.000" y2="125.000" stroke="#d66a00" stroke-width="1.2" stroke-dasharray="8 4 2 4"><title>tuck_mountain edge (24, 41)</title></line>
+</g>
+</svg>

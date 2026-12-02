@@ -14,3 +14,9 @@ authors = [{name="OpenAI ChatGPT generated starter implementation"}]
 [project.scripts]
 mac-origamizer = "mac_origamizer.cli:main"
 mac-origamizer-gui = "mac_origamizer.gui:main"
+
+[tool.setuptools.packages.find]
+include = ["mac_origamizer*"]
+
+[tool.setuptools.package-data]
+mac_origamizer = ["static/*"]
