@@ -11,6 +11,7 @@ from mac_origamizer.geometry import Vec3
 from mac_origamizer.mesh import Mesh, read_mesh, sides
 from mac_origamizer.surface_wrap import SurfaceWrap
 from mac_origamizer.tuck_volume import _overlap, tuck_depths
+from mac_origamizer.wrap_preview import wrap_preview
 
 
 def folded_seam(frame, positions, x, y):
@@ -56,7 +57,7 @@ def test_material_covers_each_target_and_stitches_repeated_tiles(tmp_path, shape
     assert len(root.findall(".//{http://www.w3.org/2000/svg}pattern")) == len(columns)
     x = 0
     seams = []
-    for column in columns:
+    for column, preview in zip(columns, wrap_preview(svg)["tiles"], strict=True):
         cp = frames[column["creaseFrame"] - 1]
         pose = frames[column["foldedFrame"] - 1]
         assert pose["frame_parent"] == column["creaseFrame"]
@@ -89,8 +90,11 @@ def test_material_covers_each_target_and_stitches_repeated_tiles(tmp_path, shape
             for e, k in zip(cp["edges_vertices"], cp["edges_assignment"])
         )
         verts = [mesh.vertices[i] for i in mesh.faces[column["targetFace"]]]
+        diameter = max((a - b).norm() for a, b in sides(verts))
+        assert preview["viewWidth"] * diameter == pytest.approx(column["width"])
+        surface = faces[column["surfacePanel"]]
         for p in verts:
-            assert min(dist((p.x, p.y, p.z), q) for q in xyz) < 1e-8
+            assert min(dist((p.x, p.y, p.z), xyz[v]) for v in surface) < 1e-8
         a, b, c = verts
         normal = (b - a).cross(c - a).normalized()
         depths = [(Vec3(*p) - a).dot(normal) for p in xyz]
@@ -107,6 +111,63 @@ def test_material_covers_each_target_and_stitches_repeated_tiles(tmp_path, shape
             local = pitch - abs(y % (2 * pitch) - pitch)
             positions.append(folded_seam(cp, xyz, 0 if i else column["width"], local))
         assert positions[0] == pytest.approx(positions[1], abs=1e-8)
+
+
+def test_full_edge_connects_different_repeat_heights(tmp_path):
+    path = tmp_path / "unequal.obj"
+    path.write_text("v 0 0 0\nv 1 0 0\nv 0.5 0.4 0\nv 0 0 4\nf 1 2 3\nf 2 1 4\n")
+    cp_path = tmp_path / "unequal.fold"
+    run(str(path), str(tmp_path / "unequal.svg"), str(cp_path), 0, sheet_method="strip")
+    doc = json.loads(cp_path.read_text())
+    first, second = doc["mo:surfaceWrap"]["columns"]
+    short, tall = first["tileHeight"], second["tileHeight"]
+    assert tall > short
+    # The shared edge (length 1) is the longest edge of the smaller face.
+    # In each of its repeated rows the central unit-length run covers it all.
+    slack = (short - 1) / 2
+    for k in range(round(tall / short)):
+        ends = []
+        for offset in (slack, slack + 0.5, slack + 1):
+            y = k * short + offset
+            points = []
+            for column, x in ((first, first["width"]), (second, 0)):
+                h = column["tileHeight"]
+                cp = doc["file_frames"][column["creaseFrame"] - 1]
+                pose = doc["file_frames"][column["foldedFrame"] - 1]
+                local = h - abs(y % (2 * h) - h)
+                points.append(folded_seam(cp, pose["vertices_coords"], x, local))
+            assert points[0] == pytest.approx(points[1], abs=1e-8)
+            ends.append(points[0])
+        assert sorted(ends, key=lambda p: p[0]) == [
+            pytest.approx((x, 0, 0), abs=1e-8) for x in (0, 0.5, 1)
+        ]
+
+
+def test_transit_strips_and_scale_invariant_stock():
+    points = [
+        Vec3(x, y, 0) for x, y in ((0, 0), (1, 0), (0, 1), (0, -1), (1, 1), (-1, 0))
+    ]
+    faces = [(0, 1, 2), (1, 0, 3), (2, 1, 4), (0, 2, 5)]
+    wrap = SurfaceWrap(Mesh(points, faces), 0, "square")
+    assert len(wrap.walk) > len(faces)
+    sites = [i for _, i, _, layout, _ in wrap.tiles() if layout.site]
+    assert sorted(sites) == list(range(len(faces)))
+    old_width = sum(3.5 * wrap.charts[i].length for i, _, _ in wrap.walk)
+    assert wrap.width < old_width / 2
+    scaled = SurfaceWrap(Mesh([v * 3.7 for v in points], faces), 0, "square")
+    assert scaled.width == pytest.approx(3.7 * wrap.width)
+
+
+def test_single_triangle_is_whole_after_square_clipping():
+    mesh = Mesh([Vec3(0, 0, 0), Vec3(4, 0, 0), Vec3(1, 1, 0)], [(0, 1, 2)])
+    wrap = SurfaceWrap(mesh, 0, "square")
+    [(x, _, chart, layout, tile)] = list(wrap.tiles())
+    assert x == 0 and wrap.width == wrap.height
+    assert layout.width * chart.length == pytest.approx(wrap.width)
+    for v in tile.faces[0]:
+        p = tile.flat[v] * chart.length
+        assert -1e-9 <= p.real <= wrap.width + 1e-9
+        assert -1e-9 <= p.imag <= wrap.height + 1e-9
 
 
 def test_nearby_faces_shorten_tuck_depths():
@@ -126,13 +187,16 @@ def test_nearby_faces_shorten_tuck_depths():
         SurfaceWrap(mesh, 0, "square")
 
 
-def test_bunny_sample_route_visits_all_original_faces():
+def test_bunny_paper_size_and_coverage():
     p = Path(__file__).parents[1] / "mac_origamizer" / "static" / "bunny.obj"
-    from mac_origamizer.surface_wrap import _walk
-
     mesh = read_mesh(p)
-    walk = _walk(mesh, 0)
-    assert len(mesh.faces) == 4968 and len({i for i, _, _ in walk}) == 4968
+    wrap = SurfaceWrap(mesh, 0, "square")
+    walk = wrap.walk
+    assert len(mesh.faces) == 4968
+    sites = [i for (i, _, _), p in zip(walk, wrap.placements) if p.site]
+    assert sorted(sites) == list(range(len(mesh.faces)))
+    # Same input units and root as the 136.793-unit fixed-width layout.
+    assert wrap.width == wrap.height < 40
     for (a, _, exit_edge), (b, entry_edge, _) in zip(walk, walk[1:]):
         assert (
             set(mesh.faces[a]).intersection(mesh.faces[b])

@@ -89,11 +89,12 @@ def write_wrap(wrap, svg_path, fold_path, unit="unit"):
             out.write(
                 '{"file_spec":1.2,"file_creator":"mac-origamizer-open","file_classes":["multiModel"],"file_title":"Surface wrap — repeating tiles","file_frames":['
             )
-        for n, (x, fi, c, tile) in enumerate(wrap.tiles()):
-            width, height = 3.5 * c.length, c.height
+        for n, (x, fi, c, layout, tile) in enumerate(wrap.tiles()):
+            width, height = layout.width * c.length, c.height
+            view_width = _num(layout.width)
             pitch = 2 * height / c.length
             svg.write(
-                f'<pattern id="c{n}" x="{_num(x)}" y="0" width="{_num(width)}" height="{_num(2 * height)}" patternUnits="userSpaceOnUse" viewBox="0 0 3.5 {_num(pitch)}" preserveAspectRatio="none" data-face="{fi}"><g fill="none" stroke="#425264" stroke-width=".006">{_pattern_paths(tile, n, pitch)}<path d="M0 0H3.5M0 {_num(pitch / 2)}H3.5"/></g></pattern>\n'
+                f'<pattern id="c{n}" x="{_num(x)}" y="0" width="{_num(width)}" height="{_num(2 * height)}" patternUnits="userSpaceOnUse" viewBox="0 0 {view_width} {_num(pitch)}" preserveAspectRatio="none" data-face="{fi}"><g fill="none" stroke="#425264" stroke-width=".006">{_pattern_paths(tile, n, pitch)}<path d="M0 0H{view_width}M0 {_num(pitch / 2)}H{view_width}"/></g></pattern>\n'
             )
             rects.append(
                 f'<rect x="{_num(x)}" y="0" width="{_num(width)}" height="{_num(h)}" fill="url(#c{n})"/>'
@@ -105,6 +106,7 @@ def write_wrap(wrap, svg_path, fold_path, unit="unit"):
                         "width": float(_num(width)),
                         "tileHeight": float(_num(height)),
                         "targetFace": fi,
+                        "surfacePanel": 0 if layout.site else None,
                         "creaseFrame": 1 + 2 * n,
                         "foldedFrame": 2 + 2 * n,
                     }
@@ -117,8 +119,8 @@ def write_wrap(wrap, svg_path, fold_path, unit="unit"):
         # The junctions bend on actual shared mesh edges; sign depends on layer orientation.
         x = 0.0
         paths = []
-        for fi, _, _ in wrap.walk[:-1]:
-            x += 3.5 * wrap.charts[fi].length
+        for (fi, _, _), layout in zip(wrap.walk[:-1], wrap.placements):
+            x += layout.width * wrap.charts[fi].length
             paths.append(f"M{_num(x)},0V{_num(h)}")
         svg.write(
             f'<path d="{"".join(paths)}" fill="none" stroke="#818690" stroke-width="{_num(min(c.length for c in wrap.charts) * 0.008)}"/></g><rect x="0" y="0" width="{_num(w)}" height="{_num(h)}" fill="none" stroke="#111" stroke-width="{_num(w * 0.0009)}"/></svg>'

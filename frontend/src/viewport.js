@@ -117,6 +117,7 @@ export function readPattern(source) {
     const tiles = Array.from(doc.querySelectorAll("pattern"), (el) => ({
       x: Number(el.getAttribute("x")),
       width: Number(el.getAttribute("width")),
+      viewWidth: Number(el.getAttribute("viewBox").split(/\s+/)[2]),
       height: Number(el.getAttribute("height")) / 2,
       face: Number(el.getAttribute("data-face")),
       paths: Array.from(el.querySelectorAll("path[data-kind]"), (p) => ({
@@ -199,7 +200,7 @@ export function drawWrap(ctx, w, h, pattern, camera, detail, paths) {
   ctx.lineWidth = 1 / scale;
   ctx.strokeRect(0, 0, width, height);
   if (tile) {
-    const local = tile.width / 3.5;
+    const local = tile.width / (tile.viewWidth ?? 3.5);
     ctx.translate(0, height);
     ctx.scale(local, -local);
     ctx.lineWidth = 1 / (scale * local);

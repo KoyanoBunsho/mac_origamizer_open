@@ -30,6 +30,7 @@ def _index(path, identity):
                     "face": int(tag.get("data-face")),
                     "x": float(tag.get("x")),
                     "width": float(tag.get("width")),
+                    "viewWidth": float(tag.get("viewBox").split()[2]),
                     "height": float(tag.get("height")) / 2,
                 }
             )
