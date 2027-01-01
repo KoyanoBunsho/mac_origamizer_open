@@ -63,9 +63,10 @@ def _violations(sites, ids, gamma):
 
 
 def _split(mapping, minimum=1):
+    counts = np.broadcast_to(minimum, (len(mapping.cells),))
     lines = [
-        _divide(cell, theta, minimum)
-        for cell, theta in zip(mapping.cells, mapping.theta)
+        _divide(cell, theta, int(count))
+        for cell, theta, count in zip(mapping.cells, mapping.theta, counts)
     ]
     adjacent = defaultdict(list)
     for i, fan in enumerate(mapping.fans):

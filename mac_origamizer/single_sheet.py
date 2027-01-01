@@ -266,6 +266,14 @@ def _finish_sheet(
     panel_area = sum(polygon_area_2d([flat[i] for i in f]) for f in panels)
     if paper_area <= 0 or abs(paper_area - panel_area) > tol * span:
         raise ValueError("panels do not tile the paper")
+    warnings = warnings.copy()
+    if not convex:
+        warnings.append("Tuck containment is verified only for closed convex targets.")
+    return _assemble_sheet(flat, panels, folded, sources, warnings, tol, flat_angles)
+
+
+def _assemble_sheet(flat, panels, folded, sources, warnings, tol, flat_angles):
+    """Check panel isometry and topology, then compute signed fold angles."""
     incidence = defaultdict(list)
     faces = []
     for fi, nodes in enumerate(panels):
@@ -306,9 +314,6 @@ def _finish_sheet(
                 )
         a, b = edge
         creases.append(CreaseSegment(flat[a], flat[b], kind, edge, angle, tuple(fs)))
-    warnings = warnings.copy()
-    if not convex:
-        warnings.append("Tuck containment is verified only for closed convex targets.")
     return UnfoldedPattern(
         faces,
         creases,
@@ -414,13 +419,13 @@ def single_sheet(
         raise ValueError("candidates must be positive")
     if pleat and (not isfinite(pleat[1]) or pleat[1] <= 0):
         raise ValueError("pleat width must be positive and finite")
-    if method not in ("auto", "tucks", "tachi", "tachi-map"):
+    if method not in ("auto", "tucks", "tachi", "tachi-map", "tachi-crimp"):
         raise ValueError("unknown single-sheet solver")
     mesh = mesh.ensure_consistent_normals()
     fixed_cuts = tuple(fixed_cuts)
     if not 0 <= root_face < len(mesh.faces) or candidate is not None and candidate < 0:
         raise ValueError("invalid root face or candidate")
-    if method in ("tachi", "tachi-map"):
+    if method in ("tachi", "tachi-map", "tachi-crimp"):
         if paper_shape != "convex" or pleat or flip_side:
             raise ValueError(
                 "Tachi methods use convex paper without manual pleats or flip-side"
@@ -440,6 +445,7 @@ def single_sheet(
             candidate=candidate,
             candidates=candidates,
             folded=method == "tachi",
+            crimp=method == "tachi-crimp",
         )
     last_error = ""
     for attempt in [candidate] if candidate is not None else range(candidates):

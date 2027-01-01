@@ -129,12 +129,20 @@ def write_svg(
     Path(path).write_text("\n".join(out), encoding="utf-8")
 
 
+def _tachi_method(pattern):
+    if pattern.crimp_crossings is not None:
+        return "tachi-crimp"
+    return "tachi" if pattern.folded_vertices is not None else "tachi-map"
+
+
 def _write_tachi_svg(pattern, path, show_faces):
     """Batch the dense Voronoi network into one path per crease class."""
     tx, width, height = _normalized_transform(pattern)
     folded = pattern.folded_vertices is not None
-    method = "tachi" if folded else "tachi-map"
+    method = _tachi_method(pattern)
     title = "Tachi 2010 · " + ("3D pose verified" if folded else "2D study")
+    if pattern.crimp_crossings is not None:
+        title = "Experimental crimp pose · geometry only"
     notes = pattern.warnings
     page = height + 70 + 21 * len(notes)
     out = [
@@ -254,9 +262,10 @@ def write_fold(pattern: UnfoldedPattern, path: str | Path) -> None:
         "mo:warnings": pattern.warnings,
     }
     if pattern.tachi:
-        doc["mo:tuckMethod"] = (
-            "tachi" if pattern.folded_vertices is not None else "tachi-map"
-        )
+        doc["mo:tuckMethod"] = _tachi_method(pattern)
+        if pattern.crimp_crossings is not None:
+            doc["frame_title"] = "Experimental crimp pose · geometry only"
+            doc["mo:surfaceCrossings"] = pattern.crimp_crossings
         if pattern.folded_vertices is None:
             doc["frame_title"] = "Tachi 2010 · 2D study before crimp folds"
     if pattern.paper_shape:
@@ -279,7 +288,10 @@ def write_fold(pattern: UnfoldedPattern, path: str | Path) -> None:
                 "vertices_coords": folded,
             }
         ]
-    Path(path).write_text(json.dumps(doc, indent=2, allow_nan=False), encoding="utf-8")
+    indent = None if pattern.crimp_crossings is not None else 2
+    Path(path).write_text(
+        json.dumps(doc, indent=indent, allow_nan=False), encoding="utf-8"
+    )
 
 
 def read_fold(path: str | Path) -> UnfoldedPattern:
@@ -399,8 +411,18 @@ def read_fold(path: str | Path) -> UnfoldedPattern:
         if any(i is not None and (type(i) is not int or i < 0) for i in sources):
             raise ValueError("invalid FOLD source face")
         pattern.surface_sources = sources
-    pattern.molecule_folds = doc.get("mo:tuckMethod") == "tachi"
-    pattern.tachi = doc.get("mo:tuckMethod") in ("tachi-map", "tachi")
+    pattern.molecule_folds = doc.get("mo:tuckMethod") in (
+        "tachi",
+        "tachi-crimp",
+    )
+    pattern.tachi = doc.get("mo:tuckMethod") in ("tachi-map", "tachi", "tachi-crimp")
+    if doc.get("mo:tuckMethod") == "tachi-crimp":
+        crossings = doc.get("mo:surfaceCrossings")
+        if not isinstance(crossings, list) or any(
+            type(i) is not int or i < 0 or i >= nf for i in crossings
+        ):
+            raise ValueError("invalid crossing panel indices")
+        pattern.crimp_crossings = crossings
     if pattern.tachi and pattern.surface_sources is None:
         raise ValueError("missing Tachi surface indices")
     frames = doc.get("file_frames", [])
@@ -422,4 +444,6 @@ def read_fold(path: str | Path) -> UnfoldedPattern:
                 for vid, node in zip(f.vertex_ids, nodes)
             }
             break
+    if pattern.crimp_crossings is not None and pattern.folded_vertices is None:
+        raise ValueError("missing crimp pose")
     return pattern

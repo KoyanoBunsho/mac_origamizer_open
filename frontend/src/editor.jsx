@@ -32,7 +32,7 @@ const defaults = {
   write_fold: true,
 };
 const usesBand = (method) => ["band", "strip"].includes(method);
-const usesTachi = (method) => ["tachi", "tachi-map"].includes(method);
+const usesTachi = (method) => ["tachi", "tachi-map", "tachi-crimp"].includes(method);
 const modes = [
   {
     id: "net",
@@ -228,6 +228,7 @@ function Settings({ values, setValue, busy, formRef, onGenerate }) {
               >
                 <option value="auto">自動（内側折り込みを優先）</option>
                 <option value="tachi-map">舘方式 2010（平面配置）</option>
+                <option value="tachi-crimp">舘方式を応用（ひだの立体配置）</option>
                 <option value="tachi">舘方式 2010（立体検証）</option>
                 <option value="tucks">コンパクトな内側折り込み</option>
                 {(tachi || values.paper_shape !== "convex") && (
@@ -242,7 +243,9 @@ function Settings({ values, setValue, busy, formRef, onGenerate }) {
               <p className="mode-hint">
                 {values.sheet_method === "tachi-map"
                   ? "面とボロノイ図を凸多角形の用紙に配置します。ひだの調整前で、立体に折れるかは未検証です。"
-                  : "閉じた凸多面体用です。折り角から立体を復元できた場合だけ出力します。"}
+                  : values.sheet_method === "tachi-crimp"
+                    ? "ひだの辺長と折り角を検査します。表面を突き抜けるひだが残る場合も出力する実験用の配置です。"
+                    : "閉じた凸多面体用です。折り角から立体を復元できた場合だけ出力します。"}
               </p>
             )}
             {values.sheet_method === "band" && (
@@ -439,7 +442,7 @@ function Editor() {
               sheet_method: sample === "bunny" ? "band" : defaults.sheet_method,
               ...(sample === "bunny" && data.tachiAvailable
                 ? {
-                    sheet_method: "tachi-map",
+                    sheet_method: "tachi-crimp",
                     paper_shape: "convex",
                     root_face: "1200",
                     candidate: "51",

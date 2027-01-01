@@ -1,5 +1,6 @@
 // Both views use a fitted orthographic projection. Export coordinates stay in model units.
-export function prepareModel({ vertices, faces, sources }) {
+export function prepareModel({ vertices, faces, sources, crossings }) {
+  const hits = crossings && new Set(crossings);
   const lo = [Infinity, Infinity, Infinity],
     hi = [-Infinity, -Infinity, -Infinity];
   for (const vertex of vertices) {
@@ -27,10 +28,10 @@ export function prepareModel({ vertices, faces, sources }) {
       sources && sources[i] === null
         ? `rgb(${Math.round(tone * 0.55)},${Math.round(tone * 0.83)},${Math.round(tone * 0.82)})`
         : `rgb(${tone},${tone},${tone - 2})`;
-    return { ids, color };
+    return { ids, color: hits?.has(i) ? "#d63136" : color };
   });
   const radius = points.reduce((r, p) => Math.max(r, Math.hypot(...p)), 0);
-  return { points, panels, radius };
+  return { points, panels, radius, crossings: hits?.size };
 }
 
 export function drawModel(ctx, width, height, model, camera, wire) {
@@ -133,7 +134,7 @@ export function readPattern(source) {
     return {
       ...stock,
       tachi,
-      moleculeFolds: tachi === "tachi",
+      moleculeFolds: tachi === "tachi" || tachi === "tachi-crimp",
       paperShape: "convex",
       bounds: [30, 30, 970, 970],
       rim: rim ? new Path2D(rim.getAttribute("d")) : null,

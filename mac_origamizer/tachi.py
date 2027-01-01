@@ -398,7 +398,9 @@ def _require_convex(mesh):
             )
 
 
-def construct(mesh, root, *, cuts=(), candidate=None, candidates=3, folded=False):
+def construct(
+    mesh, root, *, cuts=(), candidate=None, candidates=3, folded=False, crimp=False
+):
     """Map a disk, changing the cut tree if a configuration is infeasible."""
     from .tachi_fold import fold_map
     from .single_sheet import NoSingleSheetSolution
@@ -432,7 +434,11 @@ def construct(mesh, root, *, cuts=(), candidate=None, candidates=3, folded=False
             m.w = widths
             try:
                 m.place(mesh, root)
-                if folded:
+                if crimp:
+                    from .tachi_crimp import crimp_map
+
+                    pattern = crimp_map(mesh, m)
+                elif folded:
                     pattern = fold_map(mesh, m)
                 else:
                     pattern = diagram(m)

@@ -93,12 +93,21 @@ open cube_sheet.svg
 ```bash
 python3 -m pip install -e '.[tachi]'
 python3 -m mac_origamizer.cli mac_origamizer/static/bunny.obj --sheet-method tachi-map --root-face 1200 --candidate 51 -o bunny_map.svg --fold bunny_map.fold
+python3 -m mac_origamizer.cli mac_origamizer/static/bunny.obj --sheet-method tachi-crimp --root-face 1200 --candidate 51 -o bunny_crimp.svg --fold bunny_crimp.fold
+python3 -m scripts.verify_bunny --fold bunny_crimp.fold
+python3 -m scripts.bunny_viewer bunny_crimp.fold
 python3 -m mac_origamizer.cli samples/tetrahedron.obj --sheet-method tachi -o tetra_tachi.svg --fold tetra_tachi.fold
 ```
 
 **平面配置**（`tachi-map`）では、凸多角形の紙に元の三角形、辺の折り込み、頂点の折り込みを配置します。薄い青が元の三角形です。SVG と FOLD の山谷はひだによる角度調整前の案です。FOLD の `faces_mo:surface` に入力の面番号を保存し、未確定の角度は `null` にします。3D フレームは含みません。
 
-NumPy と SciPy がある環境では、ブラウザで「Stanford Bunny」を選ぶと上記の平面配置を試せます。同梱メッシュの4,968面をすべて使い、ルート面1200と枝刈り51回で用紙面積に対する入力表面積は約7.1%でした。入力には境界が4つあり、立体内部でのひだの収まりは未検証です。数値解はライブラリや環境で変わる場合があります。
+`scripts.bunny_viewer` は FOLD と同じ場所に単体 HTML を生成します。「交差箇所を拡大」で該当するひだを順に確認できます。「正方形の余白」は余白だけを裏へ折るための参考図です。ダウンロードする SVG と FOLD には凸多角形の本体を収録しています。
+
+**ひだの立体配置**（`tachi-crimp`）は、NumPy と SciPy がある環境でブラウザの「Stanford Bunny」を選んだときの既定値です。舘氏の方法を応用し、ボロノイ図の交点ごとに折り込み方向を最適化します。角度が不足する辺や中央のひだが表面を横切る辺を再分割し、角度を縮める折り線を追加します。頂点付近では沈め折りを試し、表面を横切る三角形が減る場合に採用します。交点ごとに方向を変える点と沈め折りの選び方は本実装独自の近似です。
+
+**干渉が残る場合も実験用の FOLD を出力します。** 折り角から座標を復元して辺長と接続を検査し、表面を横切るひだの三角形の番号を `mo:surfaceCrossings` に記録します。番号は `faces_vertices` の 0 始まりの添字です。「折り後のひだ」で該当する三角形を赤く表示します。ひだ同士の交差、層の順序、紙厚、折り手順は検証していません。
+
+同梱の Bunny（境界4つ、ルート面1200、枝刈り51回）では、全4,968面が元の座標に一致し、197,292辺の最大長さ誤差は約 2.7×10⁻¹² でした。表面を横切るひだは1,130枚残りました。入力の表面積は凸多角形の紙の約7.10%、最小の正方形の約4.71%です。数値解は環境により変わります。出力の外形は凸多角形です。上記の検証コマンドは正方形の余白の折り返しを平面上で別に検査します。`--fold` を省くと、同梱 HTML のひだ調整前の配置を検査します。
 
 **立体検証**（`tachi`）では、閉じた凸多面体の各頂点から頂点座標の平均に向かう軸を取り、各辺とその両端の軸が張る三角形にひだを畳みます。折り込みを細分化して角度を合わせ、紙の被覆、辺長、立体内部への収まり、パネルの横断交差、折り角から復元した座標を検査します。検査を通ると FOLD に折り後のフレームを追加します。正四面体と正八面体で確認しました。解が見つからなければエラーを返します。紙厚、層の順序、連続した折り手順は未検証です。
 
@@ -108,7 +117,7 @@ NumPy と SciPy がある環境では、ブラウザで「Stanford Bunny」を�
 2. 境界に二角形を追加し、各頂点の角度の総和と多角形の閉じ方を制約にします。式(16)、(18)の射影を疎行列の LU 分解で計算し、面の回転と平行移動を順に求めます。実装では射影した勾配を L-BFGS-B に渡し、式(19)の違反と隙間の広がりを抑えます。
 3. 式(9)とドロネー条件を検査し、必要な辺を円弧に沿って分割します。分割後に隣接する頂点の条件を再検査し、ボロノイ図の境界を谷、母点への線を山としてつなぎます。最後に外周が一つで凸になることと面積の一致を検査します。
 
-原論文の重心座標による再配置、一般の凹形状に合わせた折り込み領域の決定、深すぎるひだを押し込む sink fold は未実装です。分割は各辺128区間、各頂点2,048点を上限としています。
+原論文の重心座標による再配置と、一般の凹形状に合わせた折り込み領域の決定は未実装です。沈め折りは `tachi-crimp` でのみ試します。分割は各辺128区間、各頂点2,048点を上限としています。
 
 ## Stanford Bunny の全4,968面を一枚の帯でつなぐ
 
@@ -150,7 +159,7 @@ SVGは用紙全体の折り線を表します。FOLDは各区間の平面・3D�
 
 正方形・長方形を選ぶと、凸多角形を囲む用紙を取り、はみ出す部分を凸多角形の辺に沿って裏側に畳みます。重なった余白にも対応する折り線を写し、用紙全体が埋まること、四辺だけが外周になること、各パネルの辺長が折り後も保たれることを確認します。
 
-辺の分割と面全体の数値最適化は `tachi-map` と `tachi` に実装しています。各パネルの折り後の座標は検査しますが、紙厚、重なる層の順序、平面からの連続した折り手順は検証しません。`--experimental-tucks` は切断辺の対応と、凸な頂点molecule内のVoronoi境界（谷）および生成点への折り線（山）をガイドとして描きます。[Origamizing Polyhedral Surfaces](https://origami.c.u-tokyo.ac.jp/~tachi/cg/OrigamizingPolyhedralSurfaces_tachi_IEEETVCG.pdf)
+辺の分割と面全体の数値最適化は `tachi-map`、`tachi-crimp`、`tachi` に実装しています。各パネルの折り後の座標は検査しますが、紙厚、重なる層の順序、平面からの連続した折り手順は検証しません。`--experimental-tucks` は切断辺の対応と、凸な頂点molecule内のVoronoi境界（谷）および生成点への折り線（山）をガイドとして描きます。[Origamizing Polyhedral Surfaces](https://origami.c.u-tokyo.ac.jp/~tachi/cg/OrigamizingPolyhedralSurfaces_tachi_IEEETVCG.pdf)
 
 FOLDでは、展開によって分離した切断辺の各コピーを境界辺 `B` として保存します。偶然座標が一致した頂点も、ヒンジで接続されていなければ別の紙頂点として扱います。山折りの角度は負、谷折りは正です。単位と標準フィールドの定義は[FOLD仕様](https://github.com/edemaine/fold/blob/main/doc/spec.md)に従います。
 
@@ -158,6 +167,8 @@ FOLDでは、展開によって分離した切断辺の各コピーを境界辺 
 
 - `mac_origamizer/tachi.py`、`mac_origamizer/tachi_diagram.py`、`mac_origamizer/tachi_fold.py`
   - 舘方式の面配置、辺の細分化とボロノイ図、凸多面体のひだと立体検証。
+- `mac_origamizer/tachi_crimp.py`、`mac_origamizer/tachi_clearance.py`
+  - ひだの方向と角度の調整、表面との交差の検出、沈め折り。
 - `mac_origamizer/geometry.py`
   - 2D/3Dベクトル、距離、外積、三角形の第三点配置、法線、符号付き二面角などの幾何ユーティリティ。
 - `mac_origamizer/mesh.py`

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stanford Bunny ｜ ひだの立体配置 · Origamizer Open</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#192f32;--dim:#617476;--edge:#d2dcd9;--teal:#116e68;--accent:#ef5262}
+body{margin:0;color:var(--ink);background:#f3f5f2;font:14px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+main,header>div{width:min(95%,1570px);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--edge)}
+header>div,.intro,.toolbar,.bottom,.buttons,.brand,.focus,.numbers,.hint,.legend{display:flex;align-items:center;gap:12px}
+header>div,.intro,.toolbar,.bottom,.hint{justify-content:space-between}
+header>div{min-height:68px;gap:8px}
+.brand{font-weight:650;font-size:19px;letter-spacing:-.75px;gap:10px}
+.logo{width:32px;height:32px}
+button{font:inherit;cursor:pointer;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff;border:1px solid var(--edge);height:34px;border-radius:7px;padding:0 11px;font-size:13px;font-weight:550;white-space:nowrap}
+button:hover{background:#e9f3f0;border-color:#a1beb8}button:disabled{opacity:.5;cursor:default}button:focus-visible,canvas:focus-visible{outline:3px solid #00a297;outline-offset:-3px}
+button svg{height:16px;width:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.buttons{gap:6px}.primary{color:white;background:var(--teal);border-color:var(--teal)}.primary:hover{background:#0c5c57}
+.intro{margin:clamp(20px,3.5vh,48px) 0 23px;gap:24px}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,3.6vw,54px);font-weight:630;letter-spacing:-.055em;line-height:1.16}
+h2{font-size:15px;font-weight:650;display:flex;align-items:center;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.1em;font-weight:650;color:var(--teal);margin-bottom:6px}
+.numbers{gap:clamp(18px,3.5vw,68px);margin:0}
+dt{color:var(--dim);font-size:12px}dd{margin:0;font-size:clamp(20px,2.3vw,32px);font-weight:560;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.panels{display:grid;grid-template-columns:39fr 61fr;gap:16px}
+section{border:1px solid var(--edge);border-radius:14px;background:#fff;overflow:hidden;min-width:0;box-shadow:0 2px 4px #264e4606}
+.toolbar{height:61px;padding:0 17px;border-bottom:1px solid var(--edge)}
+.num{font:600 12px/1 monospace;color:var(--teal);padding-right:11px;border-right:1px solid var(--edge)}
+.stage{position:relative;background:#e5ebe9}
+#model-stage{background:radial-gradient(ellipse at 44% 30%,#fafbf9 0%,#e2e9e7 88%)}
+#sheet-stage{background-image:radial-gradient(#c9d4d0 .8px,transparent .8px);background-size:13px 13px}
+canvas{display:block;width:100%;height:clamp(370px,calc(100svh - 395px),900px);cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+.icon{padding:0;width:33px;font-size:18px}
+#zoom{font-variant-numeric:tabular-nums;font-size:12px;min-width:49px;text-align:center}
+.bottom{min-height:49px;border-top:1px solid var(--edge);padding:9px 17px;color:var(--dim);font-size:12px;flex-wrap:wrap;gap:6px}
+label,.legend span{display:flex;align-items:center;gap:6px}
+label{cursor:pointer;user-select:none}input{accent-color:var(--teal);margin:0}
+.legend{gap:14px;flex-wrap:wrap}
+.line{width:17px;height:2px;background:var(--c);display:block}.face{width:14px;height:10px;border:1px solid #a3baba;background:#c8dde6}
+.hint{margin:15px 2px;flex-wrap:wrap;line-height:1.6;font-size:13px}.hint strong{color:var(--teal);font-variant-numeric:tabular-nums}
+#clear{height:27px;font-size:12px}button[hidden]{display:none}
+.note{display:flex;gap:10px;font-size:12px;line-height:1.75;color:#576b6b;border-top:1px solid var(--edge);padding:14px 0 24px}.note b{color:#845522;white-space:nowrap}
+@media(max-width:960px){.panels{grid-template-columns:42fr 58fr;gap:10px}.num{display:none}.bottom,.toolbar{padding-left:12px;padding-right:12px}.toolbar,.legend{gap:7px}.hint{display:block}.focus{margin-bottom:6px}}
+@media(max-width:790px){main,header>div{width:92%}.panels{display:flex;flex-direction:column}.toolbar{height:51px}.bottom{min-height:40px}.intro{align-items:flex-start;flex-direction:column;gap:13px;margin:20px 0 13px}.numbers{gap:24px}dt{font-size:11px}.brand{font-size:16px;gap:6px}.logo{width:25px}.buttons{gap:4px}header>div{min-height:57px}header button{padding:0 8px;font-size:12px}#model{height:clamp(230px,32svh,390px)}#sheet{height:clamp(275px,78vw,490px)}.note{flex-direction:column;gap:4px}.legend{gap:12px}.legend .line{width:12px}}
+@media(max-width:390px){.brand{font-size:14px}header button svg{display:none}.buttons{gap:3px}.toolbar{gap:3px}h2{font-size:13px}.icon{width:28px}.numbers{gap:16px}.legend{gap:9px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.4 6M4 4v7h7"/></symbol>
+<symbol id="fit" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+</defs></svg>
+<header><div><div class="brand">
+<svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#116e68"/><path fill="#fff" d="m5 9 14 4 11-5-5 16-7 5-2-10Z"/><path fill="#80c7b6" d="m5 9 14 4-3 6Zm14 4 6 11-7 5Z"/><path fill="none" stroke="#116e68" stroke-width=".9" d="m16 19 3-6 6 11"/></svg>
+Origamizer Open</div>
+<div class="buttons"><button id="fold" title="3D 座標と折り角を含む FOLD を保存"><svg><use href="#download"/></svg>FOLD</button><button id="svg" class="primary" title="平面図を SVG 形式で保存"><svg><use href="#download"/></svg>SVG 保存</button></div></div></header>
+<main>
+<div class="intro"><div><p class="eyebrow">舘方式を応用　/　ひだの立体配置</p><h1>Stanford Bunny</h1></div>
+<dl class="numbers"><div><dt>入力の三角形</dt><dd>4,968</dd></div><div><dt>検査した辺</dt><dd>__EDGES__</dd></div><div><dt>表面と交差する面</dt><dd style="color:#a73627">__CROSSINGS__</dd></div></dl></div>
+<div class="panels">
+<section><div class="toolbar"><h2><span class="num">01</span>目標形状</h2><div class="buttons"><label style="font-size:12px;color:#af312a"><input type="checkbox" id="faults" checked> 交差</label><label style="font-size:12px;margin-right:8px"><input type="checkbox" id="wire">メッシュ</label><button id="reset3" class="icon" aria-label="向きを戻す" title="向きを戻す"><svg><use href="#reset"/></svg></button></div></div>
+<div class="stage" id="model-stage"><canvas id="model" tabindex="0" aria-label="入力の Bunny。ドラッグか矢印キーで回転"></canvas></div>
+<div class="bottom"><span>ドラッグで回転</span><span>赤は交差するひだ（透視）</span></div></section>
+<section><div class="toolbar"><h2><span class="num">02</span>平面図</h2><div class="buttons"><button class="icon" id="minus" aria-label="縮小">−</button><span id="zoom">100%</span><button class="icon" id="plus" aria-label="拡大">＋</button><button id="fit2" class="icon" aria-label="全体を表示" title="全体を表示"><svg><use href="#fit"/></svg></button></div></div>
+<div class="stage" id="sheet-stage"><canvas id="sheet" tabindex="0" aria-label="平面図。ドラッグで移動、ホイールかピンチで拡大縮小"></canvas></div>
+<div class="bottom"><div class="legend"><span><i class="face"></i>入力面</span><span><i class="line" style="--c:#cd4437"></i>山折り</span><span><i class="line" style="--c:#c76c16"></i>ひだの山</span><span><i class="line" style="--c:#008eae"></i>谷折り</span></div><span>ドラッグで移動</span></div></section>
+</div>
+<div class="hint"><div class="focus"><strong id="selected" aria-live="polite">面を選択</strong><span id="help">ウサギの面を押すと、平面図の対応箇所を拡大します。</span><button hidden id="clear">解除</button></div><label><input type="checkbox" id="blank"> 正方形の余白</label><button id="jump">交差箇所を拡大</button></div>
+<p class="note"><b>辺長・折り角の検査済み　／　干渉あり</b><span>赤は表面を横切るひだの三角形です。奥のものも重ねて表示しています。3D 座標と折り角は FOLD に収録しました。「正方形の余白」は折り返しを別途計算した参考図です。SVG・FOLD は凸多角形の本体を収録し、層の順序と折り手順は未検証です。</span></p>
+</main>
+<script type="application/json" id="mesh">__MESH__</script>
+<script type="text/plain" id="drawing">__SVG__</script>
+<script type="application/octet-stream" id="foldData">__FOLD__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), model=$('model'), sheet=$('sheet');
+const mesh=JSON.parse($('mesh').textContent);
+const original=$('drawing').textContent;
+const doc=new DOMParser().parseFromString(original,'image/svg+xml');
+const pathFor=k=>doc.querySelector('path[data-'+k+']').getAttribute('d');
+const outline=pathFor('rim'), rim=new Path2D(outline), facets=pathFor('facets'), tint=new Path2D(facets);
+const pts=s=>[...s.matchAll(/[ML]([-\d.]+),([-\d.]+)/g)].map(m=>[+m[1],+m[2]]);
+const sites=facets.split('Z').filter(Boolean).map(pts);
+const coords=pts(outline), xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);
+const dx=Math.max(...xs)-Math.min(...xs),dy=Math.max(...ys)-Math.min(...ys),cx=Math.min(...xs)+dx/2,cy=Math.min(...ys)+dy/2;
+const strokes=[...doc.querySelectorAll('path[data-kind]')].map(el=>({kind:el.dataset.kind,path:new Path2D(el.getAttribute('d'))}));
+const colors={valley:'#008eae',mountain:'#cd4437',tuck_mountain:'#c76c16',tuck_valley:'#008eae',boundary:'#213638'};
+const pi=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+let yaw=.22,pitch=.16,zoom=1,pan=[0,0],selected=-1,base=1,project=[],order=[],pending=false;
+const faults=__FAULTS__;
+const square=__SQUARE__, marginLines=new Path2D(square.lines);
+function offset(x,y){
+ if(!$('blank').checked) return [x-cx,y-cy];
+ const [u,v]=square.center, c=Math.cos(square.angle), s=Math.sin(square.angle);
+ return [c*(x-u)-s*(y-v),s*(x-u)+c*(y-v)];
+}
+const center=[0,1,2].map(k=>{const a=mesh.v.map(v=>v[k]);return (Math.max(...a)+Math.min(...a))/2});
+const vertices=mesh.v.map(v=>v.map((x,i)=>x-center[i]));
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+function normal(i){
+ const [a,b,c]=mesh.f[i].map(k=>vertices[k]),u=b.map((x,k)=>x-a[k]),v=c.map((x,k)=>x-a[k]);
+ const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);
+ return n.map(x=>x/len);
+}
+const norms=mesh.f.map((f,i)=>normal(i));
+function rotate([x,y,z]){
+ const a=x*Math.cos(yaw)+z*Math.sin(yaw),b=z*Math.cos(yaw)-x*Math.sin(yaw);
+ return [a,y*Math.cos(pitch)-b*Math.sin(pitch),y*Math.sin(pitch)+b*Math.cos(pitch)];
+}
+function setup(el){
+ const w=el.clientWidth,h=el.clientHeight,d=Math.min(devicePixelRatio||1,2.5);
+ if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
+ const ctx=el.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+ ctx.lineJoin='round';ctx.lineCap='round';return [ctx,w,h];
+}
+function tri(ctx,p){
+ ctx.beginPath();ctx.moveTo(...p[0].slice(0,2));ctx.lineTo(...p[1].slice(0,2));ctx.lineTo(...p[2].slice(0,2));ctx.closePath();
+}
+function drawModel(){
+ const [ctx,w,h]=setup(model),points=vertices.map(rotate);
+ const x=points.map(p=>p[0]),y=points.map(p=>p[1]),bottom=Math.min(...y);
+ const s=Math.min(w*.84/(Math.max(...x)-Math.min(...x)),h*.8/(Math.max(...y)-bottom));
+ const mx=(Math.max(...x)+Math.min(...x))/2,my=(Math.max(...y)+bottom)/2;
+ project=points.map(([x,y,z])=>[w/2+(x-mx)*s,h*.48-(y-my)*s,z]);
+ ctx.save();ctx.translate(w/2,h*.48+(my-bottom)*s);ctx.scale(Math.min(w*.41,s*.076),h*.042);
+ const shade=ctx.createRadialGradient(0,0,.04,0,0,1);shade.addColorStop(0,'#173a3f55');shade.addColorStop(1,'#173a3f00');ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore();
+ order=mesh.f.map((f,i)=>[i,project[f[0]][2]+project[f[1]][2]+project[f[2]][2]]).sort((a,b)=>a[1]-b[1]);
+ for(const [i] of order){
+  const n=rotate(norms[i]),b=clamp(.33+.55*dot(n,[-.48,.69,.54])+.11*n[2],.02,1);
+  const rgb=i===selected?'#ef5262':'rgb('+Math.round(32+187*b)+','+Math.round(61+173*b)+','+Math.round(70+168*b)+')';
+  tri(ctx,mesh.f[i].map(k=>project[k]));ctx.fillStyle=rgb;ctx.fill();
+  ctx.strokeStyle=i===selected?'#89213a':$('wire').checked?'#17303677':rgb;ctx.lineWidth=i===selected?1.6:.65;ctx.stroke();
+ }
+ if($('faults').checked){
+  ctx.fillStyle='rgba(222,45,37,.33)';ctx.strokeStyle='#bf302fa8';ctx.lineWidth=.65;
+  for(const t of faults.xyz){
+   tri(ctx,t.map(v=>{const [x,y]=rotate(v.map((n,i)=>n-center[i]));return [w/2+(x-mx)*s,h*.48-(y-my)*s]}));ctx.fill();ctx.stroke()
+  }
+ }
+}
+function drawSheet(){
+ const [ctx,w,h]=setup(sheet);const blank=$('blank').checked; base=.9*(blank?Math.min(w,h)/square.side:Math.min(w/dx,h/dy));
+ const s=base*zoom;
+ ctx.save();ctx.translate(w/2+pan[0],h/2+pan[1]);ctx.scale(s,s);
+ if(blank){
+  const a=square.side;
+  ctx.fillStyle='#ffebd1';ctx.fillRect(-a/2,-a/2,a,a);
+  ctx.strokeStyle='#796344';ctx.lineWidth=1.2/s;ctx.strokeRect(-a/2,-a/2,a,a);
+  ctx.lineWidth=.55/s;ctx.strokeStyle='#b48b59';ctx.stroke(marginLines);
+  ctx.rotate(square.angle);ctx.translate(-square.center[0],-square.center[1]);
+ }else ctx.translate(-cx,-cy);
+ ctx.fillStyle='white';ctx.fill(rim);ctx.fillStyle='#c8dde6';ctx.fill(tint);
+ for(const line of strokes){
+    ctx.strokeStyle=colors[line.kind];ctx.lineWidth=(line.kind==='boundary'?1.15:clamp(.18*s,.34,1.45))/s;ctx.stroke(line.path);
+ }
+ if($('faults').checked){
+   ctx.fillStyle='#d82424a8';ctx.strokeStyle='#d82424';ctx.lineWidth=.85/s;
+   for(const t of faults.xy){tri(ctx,t);ctx.fill();ctx.stroke()}
+ }
+ if(selected>=0){tri(ctx,sites[selected]);ctx.fillStyle='#ef5262';ctx.fill();ctx.strokeStyle='#89213a';ctx.lineWidth=2/s;ctx.stroke()}
+ ctx.restore();$('zoom').textContent=Math.round(zoom*100)+'%';
+ $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=64;
+}
+let modelDirty=false,sheetDirty=false;
+function redraw(m=true,s=true){
+ modelDirty||=m;sheetDirty||=s;if(pending)return;pending=true;
+ requestAnimationFrame(()=>{pending=false;if(modelDirty)drawModel();if(sheetDirty)drawSheet();modelDirty=sheetDirty=false});
+}
+function select(i,focus){
+ selected=i;$('clear').hidden=i<0;
+ $('selected').textContent=i<0?'面を選択':'面 #'+i;
+ $('help').textContent=i<0?'ウサギの面を押すと、平面図の対応箇所を拡大します。':'両方の図で同じ面をピンクで示しています。';
+ if(i>=0&&focus){
+   const p=sites[i],xs=p.map(p=>p[0]),ys=p.map(p=>p[1]);
+   zoom=clamp(56/(base*Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))),4,64);
+   pan=offset(xs.reduce((a,b)=>a+b,0)/3,ys.reduce((a,b)=>a+b,0)/3).map(v=>-v*base*zoom);
+ }else if(i>=0){
+   const [x,y,z]=norms[i];yaw=Math.atan2(-x,z);pitch=Math.atan2(y,Math.hypot(x,z));
+ }
+ redraw();
+}
+function fit(){zoom=1;pan=[0,0];redraw(false,true)}
+function adjust(r,x=sheet.clientWidth/2,y=sheet.clientHeight/2){
+ const nx=clamp(zoom*r,1,64),k=nx/zoom;
+ if(nx===1)pan=[0,0];else pan=pan.map((v,i)=>v*k+([x,y][i]-[sheet.clientWidth,sheet.clientHeight][i]/2)*(1-k));
+ zoom=nx;redraw(false,true)
+}
+function hit(t,[x,y]){
+ const signs=t.map(([u,v],i)=>{const b=t[(i+1)%3];return (b[0]-u)*(y-v)-(b[1]-v)*(x-u)});
+ return signs.every(s=>s>=0)||signs.every(s=>s<=0)
+}
+function pick(el,x,y){
+ if(el===model){
+  for(let j=order.length-1;j>=0;j--){const i=order[j][0];if(hit(mesh.f[i].map(k=>project[k]),[x,y]))return select(i,true)}
+ }else{
+  const u=(x-sheet.clientWidth/2-pan[0])/(base*zoom),v=(y-sheet.clientHeight/2-pan[1])/(base*zoom);
+  const c=Math.cos(square.angle),s=Math.sin(square.angle);
+  const p=$('blank').checked?[square.center[0]+c*u+s*v,square.center[1]-s*u+c*v]:[cx+u,cy+v];
+  const i=sites.findIndex(t=>hit(t,p));if(i>=0)return select(i,false);
+ }
+ select(-1);
+}
+for(const el of [sheet,model]){
+ const fingers=new Map();let start,moved=false;
+ const pair=()=>{const [a,b]=[...fingers.values()];return [Math.hypot(a[0]-b[0],a[1]-b[1]),(a[0]+b[0])/2,(a[1]+b[1])/2]};
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY];fingers.set(e.pointerId,start);moved=fingers.size>1};
+ el.onpointermove=e=>{
+   const p=fingers.get(e.pointerId);if(!p)return;
+   const prev=fingers.size===2?pair():null;fingers.set(e.pointerId,[e.clientX,e.clientY]);
+   if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)moved=true;
+   if(!moved)return;
+   if(prev&&el===sheet){const [d,x,y]=pair(),b=el.getBoundingClientRect();adjust(d/Math.max(1,prev[0]),x-b.left,y-b.top);return}
+   const dx=e.clientX-p[0],dy=e.clientY-p[1];
+   if(el===model){yaw+=dx*.009;pitch+=dy*.009;redraw(true,false)}
+   else{pan[0]+=dx;pan[1]+=dy;redraw(false,true)}
+ };
+ el.onpointerup=e=>{if(fingers.has(e.pointerId)&&!moved){const r=el.getBoundingClientRect();pick(el,e.clientX-r.left,e.clientY-r.top)}fingers.delete(e.pointerId)};
+ el.onpointercancel=el.onlostpointercapture=e=>fingers.delete(e.pointerId);
+ el.onkeydown=e=>{
+   const shift={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+   if(shift){e.preventDefault();if(el===model){yaw+=shift[0]*.2;pitch+=shift[1]*.2;redraw(true,false)}else{pan[0]-=shift[0]*40;pan[1]-=shift[1]*40;redraw(false,true)}}
+   else if(e.key==='+'||e.key==='=')adjust(1.6);else if(e.key==='-')adjust(1/1.6);else if(e.key==='Escape'){$('clear').click()}
+ };
+}
+sheet.onwheel=e=>{e.preventDefault();const r=sheet.getBoundingClientRect();adjust(Math.exp(-e.deltaY*(e.deltaMode?.045:.002)),e.clientX-r.left,e.clientY-r.top)};
+$('plus').onclick=()=>adjust(1.75);$('minus').onclick=()=>adjust(1/1.75);$('fit2').onclick=fit;
+$('reset3').onclick=()=>{yaw=.22;pitch=.16;redraw(true,false)};
+let faultIndex=0; $('jump').hidden=!faults.xy.length;
+$('blank').onchange=fit;
+$('faults').onchange=()=>redraw();
+$('jump').onclick=()=>{
+ $('faults').checked=true; select(-1,false);
+ const i=faultIndex++%faults.xy.length,t=faults.xy[i];
+ const x=t.reduce((s,v)=>s+v[0]/3,0),y=t.reduce((s,v)=>s+v[1]/3,0);
+ const span=Math.max(1,...t.map(v=>Math.hypot(v[0]-x,v[1]-y)));
+ zoom=clamp(.30*Math.min(sheet.clientWidth,sheet.clientHeight)/(base*span),2,64);
+ pan=offset(x,y).map(v=>-v*base*zoom);
+ $('selected').textContent='交差 '+(i+1)+' / '+faults.xy.length;
+ $('help').textContent='赤い部分が表面と交差します。';$('clear').hidden=false;
+ $('jump').textContent='次の交差箇所';redraw();
+};
+$('wire').onchange=()=>redraw(true,false);$('clear').onclick=()=>{select(-1);fit()};
+function save(blob,suffix){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bunny-crimp.'+suffix;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);
+}
+$('svg').onclick=()=>save(new Blob([original],{type:'image/svg+xml'}),'svg');
+$('fold').onclick=async()=>{
+ try{
+ const raw=Uint8Array.from(atob($('foldData').textContent),ch=>ch.charCodeAt(0)),zip=new Blob([raw],{type:'application/gzip'});
+ if(!window.DecompressionStream)return save(zip,'fold.gz');
+ const bytes=await new Response(zip.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ save(new Blob([bytes],{type:'application/json'}),'fold');
+ }catch{alert('FOLD の保存に失敗しました。')}
+};
+new ResizeObserver(()=>redraw()).observe(document.querySelector('.panels'));
+redraw();
+</script>
+</body></html>

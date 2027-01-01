@@ -65,6 +65,7 @@ export function Preview({ mesh, result, view, changeView, busy }) {
             vertices: frame.vertices_coords,
             faces: doc.faces_vertices,
             sources,
+            crossings: doc["mo:surfaceCrossings"],
           });
         }
         if (!controller.signal.aborted) setFolded({ url: foldUrl, model });
@@ -469,6 +470,11 @@ export function Preview({ mesh, result, view, changeView, busy }) {
           <strong>{mesh?.name.split(".").at(-1).toUpperCase() || "—"}</strong>
         </span>
       </div>
+      {isFolded && model?.crossings != null && (
+        <div className="legend">
+          赤は表面を横切るひだ（{formatNumber.format(model.crossings)} 面）。ひだ同士の干渉と層順は未検証です。
+        </div>
+      )}
       {!is3D && tiles && (
         <div className="legend">
           黒・灰は山谷未確定の折り線、赤は山折り、青は谷折り

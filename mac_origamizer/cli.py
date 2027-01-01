@@ -118,8 +118,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--sheet-method",
-        choices=("auto", "tucks", "tachi-map", "tachi", "strip", "band"),
-        help="Single-sheet construction: search (auto), boundary pockets (tucks), Tachi 2010 2D study (tachi-map) or 3D verification (tachi), experimental tiles (strip), or one connected band (band, default rectangle)",
+        choices=("auto", "tucks", "tachi-map", "tachi-crimp", "tachi", "strip", "band"),
+        help="Single-sheet construction: search (auto), boundary pockets (tucks), Tachi 2010 2D study (tachi-map), experimental crimp pose (tachi-crimp) or convex 3D verification (tachi), experimental tiles (strip), or one connected band (band, default rectangle)",
     )
     p.add_argument(
         "--pleat",
@@ -158,6 +158,7 @@ def run(
         "auto",
         "tucks",
         "tachi-map",
+        "tachi-crimp",
         "tachi",
         "strip",
         "band",

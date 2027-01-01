@@ -51,6 +51,7 @@ class UnfoldedPattern:
     paper_shape: str | None = None
     molecule_folds: bool = False
     tachi: bool = False
+    crimp_crossings: list[int] | None = None
 
     def bounds(self) -> tuple[float, float, float, float]:
         pts = [p for f in self.faces for p in f.points]
