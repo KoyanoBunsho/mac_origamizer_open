@@ -1,5 +1,5 @@
 // Both views use a fitted orthographic projection. Export coordinates stay in model units.
-export function prepareModel({ vertices, faces }) {
+export function prepareModel({ vertices, faces, sources }) {
   const lo = [Infinity, Infinity, Infinity],
     hi = [-Infinity, -Infinity, -Infinity];
   for (const vertex of vertices) {
@@ -10,7 +10,7 @@ export function prepareModel({ vertices, faces }) {
   }
   const center = lo.map((n, i) => (n + hi[i]) / 2);
   const points = vertices.map((v) => v.map((n, i) => n - center[i]));
-  const panels = faces.map((ids) => {
+  const panels = faces.map((ids, i) => {
     const [a, b, c] = ids.map((i) => points[i]);
     const u = b.map((n, i) => n - a[i]),
       v = c.map((n, i) => n - a[i]);
@@ -23,7 +23,11 @@ export function prepareModel({ vertices, faces }) {
     const light =
       (normal[0] * -0.37 + normal[1] * 0.84 + normal[2] * -0.39) / length;
     const tone = Math.round(168 + 75 * light);
-    return { ids, color: "rgb(" + tone + "," + tone + "," + (tone - 2) + ")" };
+    const color =
+      sources && sources[i] === null
+        ? `rgb(${Math.round(tone * 0.55)},${Math.round(tone * 0.83)},${Math.round(tone * 0.82)})`
+        : `rgb(${tone},${tone},${tone - 2})`;
+    return { ids, color };
   });
   const radius = points.reduce((r, p) => Math.max(r, Math.hypot(...p)), 0);
   return { points, panels, radius };
@@ -113,6 +117,31 @@ export function readPattern(source) {
     paperSize,
     unit: attrs.getAttribute("data-paper-unit"),
   };
+  if (attrs.getAttribute("data-layout") === "tachi") {
+    const tachi = attrs.getAttribute("data-tuck-method");
+    const strokes = new Map();
+    for (const el of doc.querySelectorAll("path[data-kind]")) {
+      strokes.set(el.getAttribute("data-kind"), {
+        path: new Path2D(el.getAttribute("d")),
+        color: el.getAttribute("stroke"),
+        weight: Number(el.getAttribute("stroke-width")),
+        dash: [],
+      });
+    }
+    const fill = doc.querySelector("path[data-facets]");
+    const rim = doc.querySelector("path[data-rim]");
+    return {
+      ...stock,
+      tachi,
+      moleculeFolds: tachi === "tachi",
+      paperShape: "convex",
+      bounds: [30, 30, 970, 970],
+      rim: rim ? new Path2D(rim.getAttribute("d")) : null,
+      paper: fill ? new Path2D(fill.getAttribute("d")) : new Path2D(),
+      notes: doc.querySelector("desc")?.textContent,
+      strokes,
+    };
+  }
   if (
     ["surface-wrap", "continuous-band"].includes(
       attrs.getAttribute("data-layout"),
@@ -256,13 +285,20 @@ export function drawPattern(ctx, w, h, pattern, camera) {
   ctx.translate(w / 2 + camera.x, h / 2 + camera.y);
   ctx.scale(scale, scale);
   ctx.translate(-(x + xx) / 2, -(y + yy) / 2);
-  ctx.fillStyle = "#f5f4f0";
+  if (pattern.rim) {
+    ctx.fillStyle = "#fff";
+    ctx.fill(pattern.rim);
+  }
+  ctx.fillStyle = pattern.tachi ? "#cdddea" : "#f5f4f0";
   ctx.fill(paper);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const line of strokes.values()) {
     ctx.strokeStyle = line.color;
-    ctx.lineWidth = 1.25 / scale;
+    ctx.lineWidth =
+      (line.weight
+        ? Math.min(1.4, Math.max(0.35, line.weight * scale))
+        : 1.25) / scale;
     ctx.setLineDash(line.dash.map((n) => (n * 0.6) / scale));
     ctx.stroke(line.path);
   }

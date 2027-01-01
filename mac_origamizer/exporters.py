@@ -6,6 +6,7 @@ from math import isfinite
 from xml.sax.saxutils import escape, quoteattr
 
 from .geometry import Vec2, Vec3
+from .mesh import paper_boundary
 from .unfold import CreaseSegment, Face2D, UnfoldedPattern
 
 SVG_STYLE = {
@@ -53,6 +54,9 @@ def _normalized_transform(
 def write_svg(
     pattern: UnfoldedPattern, path: str | Path, show_faces: bool = True
 ) -> None:
+    if pattern.tachi:
+        _write_tachi_svg(pattern, path, show_faces)
+        return
     rectangular = pattern.paper_shape in ("square", "rectangle")
     if rectangular:
         left, bottom, right, top = pattern.bounds()
@@ -125,6 +129,62 @@ def write_svg(
     Path(path).write_text("\n".join(out), encoding="utf-8")
 
 
+def _write_tachi_svg(pattern, path, show_faces):
+    """Batch the dense Voronoi network into one path per crease class."""
+    tx, width, height = _normalized_transform(pattern)
+    folded = pattern.folded_vertices is not None
+    method = "tachi" if folded else "tachi-map"
+    title = "Tachi 2010 · " + ("3D pose verified" if folded else "2D study")
+    notes = pattern.warnings
+    page = height + 70 + 21 * len(notes)
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{page}" '
+        f'viewBox="0 0 {width} {page}" data-tuck-method="{method}" data-layout="tachi">',
+        f"<title>{title}</title>",
+        f"<desc>{escape(' '.join(notes))}</desc>",
+        '<rect width="100%" height="100%" fill="white"/>',
+    ]
+
+    def coord(p):
+        q = tx(p)
+        return f"{q.x:.8f},{q.y:.8f}"
+
+    rim = paper_boundary([f.points for f in pattern.faces])
+    out.append(
+        f'<path data-rim="true" fill="white" d="M{"L".join(map(coord, rim))}Z"/>'
+    )
+    if show_faces:
+        paths = [
+            "M" + "L".join(map(coord, f.points)) + "Z"
+            for f, src in zip(pattern.faces, pattern.surface_sources, strict=True)
+            if src is not None
+        ]
+        out.append(f'<path data-facets="true" fill="#cdddea" d="{"".join(paths)}"/>')
+    groups = {}
+    for c in pattern.creases:
+        if c.kind != "join":
+            groups.setdefault(c.kind, []).append(f"M{coord(c.a)}L{coord(c.b)}")
+    weight = min(1.1, 48 / len(pattern.creases) ** 0.5)
+    for kind in sorted(groups, key=lambda k: k == "boundary"):
+        color = SVG_STYLE.get(kind, SVG_STYLE["flat"])[0]
+        stroke = 1.6 if kind == "boundary" else weight
+        out.append(
+            f'<path fill="none" stroke="{color}" stroke-width="{stroke:.4f}" '
+            f'data-kind="{kind}" d="{"".join(groups[kind])}"/>'
+        )
+    out.append(
+        '<g font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#223247">'
+    )
+    out.append(f'<text x="30" y="1010" font-size="19">{title}</text>')
+    legend = "Black · boundary     Red / orange · mountain     Blue / teal · valley"
+    if show_faces:
+        legend += "     Shading · source faces"
+    for i, text in enumerate([legend, *notes]):
+        out.append(f'<text x="30" y="{1040 + 21 * i}">{escape(text)}</text>')
+    out.append("</g></svg>")
+    Path(path).write_text("\n".join(out), encoding="utf-8")
+
+
 def paper_topology(pattern):
     """Join corners only across hinges. Coincident cut boundaries stay separate."""
     corners = {
@@ -193,6 +253,12 @@ def write_fold(pattern: UnfoldedPattern, path: str | Path) -> None:
         "faces_mo:vertices": [f.vertex_ids for f in pattern.faces],
         "mo:warnings": pattern.warnings,
     }
+    if pattern.tachi:
+        doc["mo:tuckMethod"] = (
+            "tachi" if pattern.folded_vertices is not None else "tachi-map"
+        )
+        if pattern.folded_vertices is None:
+            doc["frame_title"] = "Tachi 2010 · 2D study before crimp folds"
     if pattern.paper_shape:
         doc["mo:paperShape"] = pattern.paper_shape
     if pattern.surface_sources is not None:
@@ -329,7 +395,14 @@ def read_fold(path: str | Path) -> UnfoldedPattern:
             raise ValueError("unknown FOLD paper shape")
         pattern.paper_shape = doc["mo:paperShape"]
     if "faces_mo:surface" in doc:
-        pattern.surface_sources = rows("faces_mo:surface", nf)
+        sources = rows("faces_mo:surface", nf)
+        if any(i is not None and (type(i) is not int or i < 0) for i in sources):
+            raise ValueError("invalid FOLD source face")
+        pattern.surface_sources = sources
+    pattern.molecule_folds = doc.get("mo:tuckMethod") == "tachi"
+    pattern.tachi = doc.get("mo:tuckMethod") in ("tachi-map", "tachi")
+    if pattern.tachi and pattern.surface_sources is None:
+        raise ValueError("missing Tachi surface indices")
     frames = doc.get("file_frames", [])
     if not isinstance(frames, list) or any(
         not isinstance(frame, dict) for frame in frames

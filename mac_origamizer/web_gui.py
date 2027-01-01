@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 import argparse
 import json
+from importlib.util import find_spec
 from shutil import copyfileobj
 from email.parser import BytesParser
 from email.policy import default
@@ -18,7 +19,9 @@ from .mesh import read_mesh
 from .wrap_preview import wrap_preview, wrap_preview_url
 
 ASSETS = Path(__file__).with_name("static")
-SAMPLES = {name: ASSETS / (name + ".obj") for name in ("crane", "cube", "bunny")}
+SAMPLES = {
+    name: ASSETS / (name + ".obj") for name in ("crane", "cube", "tetrahedron", "bunny")
+}
 ROOT = Path.cwd()
 OUTPUT_DIR = ROOT / "outputs"
 UPLOAD_DIR = ROOT / "uploads"
@@ -59,6 +62,7 @@ def _mesh_data(path: Path, name: str) -> dict:
         "vertices": [[p.x, p.y, p.z] for p in mesh.vertices],
         "faces": mesh.faces,
         "warnings": mesh.warnings,
+        "tachiAvailable": all(find_spec(pkg) is not None for pkg in ("numpy", "scipy")),
     }
 
 

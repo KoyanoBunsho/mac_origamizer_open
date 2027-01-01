@@ -15,31 +15,9 @@ from .geometry import (
     signed_dihedral,
     triangles_overlap,
 )
-from .mesh import sides
+from .mesh import sides, paper_boundary as _boundary
 from .paper import rectangular_paper
 from .unfold import CreaseSegment, Face2D, UnfoldedPattern, unfold_mesh
-
-
-def _boundary(panels):
-    directed = {}
-    for f in panels:
-        for a, b in sides(f):
-            if (b, a) in directed:
-                del directed[b, a]
-            else:
-                directed[a, b] = True
-    outgoing = dict(directed.keys())
-    if not outgoing or len(outgoing) != len(directed):
-        raise ValueError("paper boundary touches itself")
-    first = next(iter(outgoing))
-    loop = []
-    i = first
-    while i in outgoing:
-        loop.append(i)
-        i = outgoing.pop(i)
-    if i != first or outgoing:
-        raise ValueError("a single-sheet layout needs one connected boundary")
-    return loop
 
 
 def _folded_bisectors(o, p, q, cosine, inward):
@@ -75,6 +53,37 @@ def _transverse(a, b, tol):
         and straddles(b, a)
         and intersect_mesh_faces(a, b, set(a).intersection(b))
     )
+
+
+def _check_tuck_crossings(folded, panels, sources, tol):
+    # Mirror pairs often occupy exactly the same triangle. Sweep the distinct
+    # folded triangles along x before applying the transverse-intersection test.
+    unique = {}
+    for nodes, source in zip(panels, sources, strict=True):
+        tri = tuple(folded[i] for i in nodes)
+        key = frozenset(tri)
+        if key not in unique or source is None:
+            unique[key] = (tri, source is None)
+    boxes = []
+    for tri, tuck in unique.values():
+        xs, ys, zs = zip(*[(p.x, p.y, p.z) for p in tri])
+        boxes.append((min(xs), max(xs), min(ys), max(ys), min(zs), max(zs), tri, tuck))
+    active = []
+    for box in sorted(boxes, key=lambda box: box[0]):
+        x, _, y, yy, z, zz, tri, tuck = box
+        active = [b for b in active if b[1] >= x - tol]
+        for _, _, by, byy, bz, bzz, other, other_tuck in active:
+            if (
+                not (tuck or other_tuck)
+                or yy < by - tol
+                or byy < y - tol
+                or zz < bz - tol
+                or bzz < z - tol
+            ):
+                continue
+            if _transverse(tri, other, tol):
+                raise ValueError("folded edge pleat crosses another panel")
+        active.append(box)
 
 
 def _insert_edge_pleat(mesh, net, flat, panels, folded, sources, edge, width):
@@ -145,6 +154,14 @@ def _complete(mesh, pattern, pleat=None):
     sources = [f.face_index for f in pattern.faces]
     if pleat:
         _insert_edge_pleat(mesh, pattern, flat, panels, folded, sources, *pleat)
+    return _finish_sheet(
+        mesh, flat, panels, folded, sources, pattern.warnings, check_tucks=bool(pleat)
+    )
+
+
+def _finish_sheet(
+    mesh, flat, panels, folded, sources, warnings, *, check_tucks, flat_angles=None
+):
     loop = _boundary(panels)
     target_vertices = [
         mesh.vertices[v] for v in sorted({v for face in mesh.faces for v in face})
@@ -167,20 +184,12 @@ def _complete(mesh, pattern, pleat=None):
         all(n.dot(p - origin) <= tol for p in target_vertices) for origin, n in planes
     )
 
-    if pleat:
-        for i, face in enumerate(panels):
-            if sources[i] is not None:
-                continue
-            tri = [folded[v] for v in face]
-            if convex and any(
-                n.dot(p - origin) > tol for p in tri for origin, n in planes
-            ):
-                raise ValueError("folded edge pleat leaves the target")
-            if any(
-                _transverse(tri, [folded[v] for v in other], tol)
-                for other in panels[:i]
-            ):
-                raise ValueError("folded edge pleat crosses another panel")
+    if check_tucks:
+        if convex and any(
+            n.dot(p - origin) > tol for p in folded for origin, n in planes
+        ):
+            raise ValueError("folded edge pleat leaves the target")
+        _check_tuck_crossings(folded, panels, sources, tol)
 
     # Preserve each sewn face as one triangle. Each added ear consists of two
     # congruent-in-3D panels with a common angle bisector on the flat sheet.
@@ -269,6 +278,11 @@ def _complete(mesh, pattern, pleat=None):
             ):
                 raise ValueError("tuck panel fails folded length check")
             incidence[min(a, b), max(a, b)].append(fi)
+    used = {v for panel in panels for v in panel}
+    if len(used) - len(incidence) + len(panels) != 1 or any(
+        len(fs) > 2 for fs in incidence.values()
+    ):
+        raise ValueError("paper panels do not form a disk")
     creases = []
     for edge, fs in incidence.items():
         angle = 0.0
@@ -278,10 +292,13 @@ def _complete(mesh, pattern, pleat=None):
             angle = -degrees(signed_dihedral(folded, panels[i], panels[j], edge))
             tuck = sources[i] is None or sources[j] is None
             if abs(angle) < 1e-7:
-                angle, kind = 0.0, "flat"
+                angle, kind = (
+                    0.0,
+                    "join" if flat_angles is not None and tuck else "flat",
+                )
             else:
                 if abs(abs(angle) - 180) < 1e-7:
-                    angle = (
+                    angle = (flat_angles or {}).get(edge) or (
                         180.0 if sources[i] is None and sources[j] is None else -180.0
                     )
                 kind = ("tuck_" if tuck else "") + (
@@ -289,7 +306,7 @@ def _complete(mesh, pattern, pleat=None):
                 )
         a, b = edge
         creases.append(CreaseSegment(flat[a], flat[b], kind, edge, angle, tuple(fs)))
-    warnings = pattern.warnings.copy()
+    warnings = warnings.copy()
     if not convex:
         warnings.append("Tuck containment is verified only for closed convex targets.")
     return UnfoldedPattern(
@@ -371,6 +388,14 @@ def _check_crease_pose(pattern):
         raise ValueError("crease angles do not reproduce the target pose")
 
 
+class NoSingleSheetSolution(ValueError):
+    def __init__(self, attempts, reason):
+        super().__init__(
+            f"No single-sheet solution in {attempts} candidate(s): {reason}"
+        )
+        self.attempts = attempts
+
+
 def single_sheet(
     mesh,
     root_face=0,
@@ -381,6 +406,7 @@ def single_sheet(
     flip_side=False,
     pleat=None,
     paper_shape="convex",
+    method="auto",
 ):
     if paper_shape not in ("convex", "square", "rectangle"):
         raise ValueError("unknown paper shape")
@@ -388,8 +414,33 @@ def single_sheet(
         raise ValueError("candidates must be positive")
     if pleat and (not isfinite(pleat[1]) or pleat[1] <= 0):
         raise ValueError("pleat width must be positive and finite")
+    if method not in ("auto", "tucks", "tachi", "tachi-map"):
+        raise ValueError("unknown single-sheet solver")
     mesh = mesh.ensure_consistent_normals()
     fixed_cuts = tuple(fixed_cuts)
+    if not 0 <= root_face < len(mesh.faces) or candidate is not None and candidate < 0:
+        raise ValueError("invalid root face or candidate")
+    if method in ("tachi", "tachi-map"):
+        if paper_shape != "convex" or pleat or flip_side:
+            raise ValueError(
+                "Tachi methods use convex paper without manual pleats or flip-side"
+            )
+        try:
+            from .tachi import construct
+        except ModuleNotFoundError as exc:
+            if exc.name not in ("numpy", "scipy"):
+                raise
+            raise ValueError(
+                "舘方式には NumPy と SciPy が必要です。python3 -m pip install -e '.[tachi]'"
+            ) from exc
+        return construct(
+            mesh,
+            root_face,
+            cuts=fixed_cuts,
+            candidate=candidate,
+            candidates=candidates,
+            folded=method == "tachi",
+        )
     last_error = ""
     for attempt in [candidate] if candidate is not None else range(candidates):
         net = unfold_mesh(

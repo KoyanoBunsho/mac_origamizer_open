@@ -32,6 +32,7 @@ const defaults = {
   write_fold: true,
 };
 const usesBand = (method) => ["band", "strip"].includes(method);
+const usesTachi = (method) => ["tachi", "tachi-map"].includes(method);
 const modes = [
   {
     id: "net",
@@ -150,6 +151,7 @@ function FilePanel({ mesh, file, busy, onFile, onSample }) {
           {file && <option value="">選択してください</option>}
           <option value="crane">折り鶴</option>
           <option value="cube">立方体</option>
+          <option value="tetrahedron">正四面体</option>
           <option value="bunny">Stanford Bunny</option>
         </select>
       </label>
@@ -160,6 +162,7 @@ function FilePanel({ mesh, file, busy, onFile, onSample }) {
 function Settings({ values, setValue, busy, formRef, onGenerate }) {
   const [advanced, setAdvanced] = useState(false);
   const current = modes.find((m) => m.id === values.mode);
+  const tachi = values.mode === "single" && usesTachi(values.sheet_method);
   function field(key, label, props = {}) {
     return (
       <label className="field" key={key}>
@@ -209,6 +212,7 @@ function Settings({ values, setValue, busy, formRef, onGenerate }) {
               <span>用紙の形</span>
               <select
                 value={values.paper_shape}
+                disabled={tachi}
                 onChange={(e) => setValue("paper_shape", e.target.value)}
               >
                 <option value="square">正方形</option>
@@ -223,8 +227,10 @@ function Settings({ values, setValue, busy, formRef, onGenerate }) {
                 onChange={(e) => setValue("sheet_method", e.target.value)}
               >
                 <option value="auto">自動（内側折り込みを優先）</option>
+                <option value="tachi-map">舘方式 2010（平面配置）</option>
+                <option value="tachi">舘方式 2010（立体検証）</option>
                 <option value="tucks">コンパクトな内側折り込み</option>
-                {values.paper_shape !== "convex" && (
+                {(tachi || values.paper_shape !== "convex") && (
                   <>
                     <option value="band">一枚の帯で全体をつなぐ</option>
                     <option value="strip">帯をつないで裏へ折る</option>
@@ -232,6 +238,13 @@ function Settings({ values, setValue, busy, formRef, onGenerate }) {
                 )}
               </select>
             </label>
+            {tachi && (
+              <p className="mode-hint">
+                {values.sheet_method === "tachi-map"
+                  ? "面とボロノイ図を凸多角形の用紙に配置します。ひだの調整前で、立体に折れるかは未検証です。"
+                  : "閉じた凸多面体用です。折り角から立体を復元できた場合だけ出力します。"}
+              </p>
+            )}
             {values.sheet_method === "band" && (
               <p className="mode-hint">
                 余白を各面に重ねます。180度折りの山谷と層順は未確定です。
@@ -268,14 +281,19 @@ function Settings({ values, setValue, busy, formRef, onGenerate }) {
         <div id="advanced" hidden={!advanced}>
           {!(values.mode === "single" && usesBand(values.sheet_method)) && (
             <>
-              {field("candidate", "展開候補", {
-                type: "number",
-                min: 0,
-                step: 1,
-                placeholder: "自動選択",
-              })}
+              {field(
+                "candidate",
+                tachi ? "切れ目の枝を短くする回数" : "展開候補",
+                {
+                  type: "number",
+                  min: 0,
+                  step: 1,
+                  placeholder: "自動選択",
+                },
+              )}
               {field("cuts", "固定する切断辺", { placeholder: "例  0-3, 2-5" })}
               {values.mode === "single" &&
+                !tachi &&
                 field("pleat", "辺tuckと幅", { placeholder: "例  0-2:0.1" })}
             </>
           )}
@@ -304,7 +322,11 @@ function Settings({ values, setValue, busy, formRef, onGenerate }) {
         </div>
       </fieldset>
       <button className="generate" type="submit" disabled={busy}>
-        {busy ? "処理中…" : "展開図を生成"}
+        {busy
+          ? "処理中…"
+          : values.mode === "single" && values.sheet_method === "tachi-map"
+            ? "平面配置を生成"
+            : "展開図を生成"}
         <ArrowRight />
       </button>
     </form>
@@ -415,6 +437,14 @@ function Editor() {
               paper_shape:
                 sample === "bunny" ? "rectangle" : defaults.paper_shape,
               sheet_method: sample === "bunny" ? "band" : defaults.sheet_method,
+              ...(sample === "bunny" && data.tachiAvailable
+                ? {
+                    sheet_method: "tachi-map",
+                    paper_shape: "convex",
+                    root_face: "1200",
+                    candidate: "51",
+                  }
+                : {}),
             }
           : defaults,
       );
@@ -426,12 +456,12 @@ function Editor() {
         );
         const pattern = await loadPattern(generated, task.signal);
         if (task.signal.aborted) return;
-        if (pattern.tiles)
+        if (pattern.tiles || pattern.tachi)
           setValues((v) => ({
             ...v,
             mode: "single",
             paper_shape: pattern.paperShape,
-            sheet_method: pattern.band ? "band" : "strip",
+            sheet_method: pattern.tachi || (pattern.band ? "band" : "strip"),
           }));
         setResult({
           ...generated,
@@ -451,7 +481,7 @@ function Editor() {
     const sample = query.get("sample");
     load(
       null,
-      ["cube", "bunny"].includes(sample) ? sample : "crane",
+      ["cube", "tetrahedron", "bunny"].includes(sample) ? sample : "crane",
       query.get("result"),
     );
     return () => pending.current?.abort();
@@ -460,6 +490,19 @@ function Editor() {
     setValues((v) => ({
       ...v,
       [key]: value,
+      ...(key === "mode" && usesTachi(v.sheet_method) ? { candidate: "" } : {}),
+      ...(key === "sheet_method" &&
+      usesBand(value) &&
+      v.paper_shape === "convex"
+        ? { paper_shape: "rectangle" }
+        : {}),
+      ...(key === "sheet_method" && usesTachi(value)
+        ? { paper_shape: "convex" }
+        : {}),
+      ...(key === "sheet_method" &&
+      usesTachi(v.sheet_method) !== usesTachi(value)
+        ? { candidate: "" }
+        : {}),
       ...(key === "paper_shape" &&
       value === "convex" &&
       usesBand(v.sheet_method)
@@ -480,6 +523,7 @@ function Editor() {
       if (file) data.append("mesh", file);
       else data.append("sample", mesh.name.split(".")[0]);
       for (const [k, v] of Object.entries(values)) {
+        if (k === "pleat" && usesTachi(values.sheet_method)) continue;
         if (
           values.mode === "single" &&
           usesBand(values.sheet_method) &&

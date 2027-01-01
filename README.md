@@ -4,7 +4,7 @@
 
 It reads an OBJ or STL mesh, unfolds a triangular face graph into a 2D paper net, and exports a crease-pattern SVG and optional FOLD JSON file.
 
-The default mode makes cut-and-assemble nets. The single-sheet mode can generate an uncut square, rectangle or convex polygon with creases for the model and the folded margins. Both modes run on Python 3.10+ with the standard library.
+The default mode makes cut-and-assemble nets. The single-sheet mode can generate an uncut square, rectangle or convex polygon with creases for the model and the folded margins. The default modes run on Python 3.10+ with the standard library. The experimental Tachi 2010 solvers use the optional `tachi` dependencies.
 
 ## Features
 
@@ -84,9 +84,35 @@ open cube_sheet.svg
 
 特定のヒンジにひだを入れるには、`--single-sheet` と併せて `--pleat U-V:WIDTH` で辺と幅を指定します。幅の単位は入力メッシュの座標と同じです。
 
+## 舘知宏氏の Origamizer の再現状況
+
+同梱の `samples/bunny-tachi.html` をブラウザで開くと、オフラインで入力モデルと平面図を見比べられます。ウサギの面をクリックすると、対応する三角形が平面図で拡大されます。SVG と FOLD もページから保存できます。
+
+[舘、2010年、Origamizing Polyhedral Surfaces の第3〜8節](https://tsg.ne.jp/TT/cg/OrigamizingPolyhedralSurfaces_tachi_IEEETVCG.pdf#page=4)に沿って、面の配置と折り込みの生成を実装しています。数値計算には NumPy と SciPy を使います。
+
+```bash
+python3 -m pip install -e '.[tachi]'
+python3 -m mac_origamizer.cli mac_origamizer/static/bunny.obj --sheet-method tachi-map --root-face 1200 --candidate 51 -o bunny_map.svg --fold bunny_map.fold
+python3 -m mac_origamizer.cli samples/tetrahedron.obj --sheet-method tachi -o tetra_tachi.svg --fold tetra_tachi.fold
+```
+
+**平面配置**（`tachi-map`）では、凸多角形の紙に元の三角形、辺の折り込み、頂点の折り込みを配置します。薄い青が元の三角形です。SVG と FOLD の山谷はひだによる角度調整前の案です。FOLD の `faces_mo:surface` に入力の面番号を保存し、未確定の角度は `null` にします。3D フレームは含みません。
+
+NumPy と SciPy がある環境では、ブラウザで「Stanford Bunny」を選ぶと上記の平面配置を試せます。同梱メッシュの4,968面をすべて使い、ルート面1200と枝刈り51回で用紙面積に対する入力表面積は約7.1%でした。入力には境界が4つあり、立体内部でのひだの収まりは未検証です。数値解はライブラリや環境で変わる場合があります。
+
+**立体検証**（`tachi`）では、閉じた凸多面体の各頂点から頂点座標の平均に向かう軸を取り、各辺とその両端の軸が張る三角形にひだを畳みます。折り込みを細分化して角度を合わせ、紙の被覆、辺長、立体内部への収まり、パネルの横断交差、折り角から復元した座標を検査します。検査を通ると FOLD に折り後のフレームを追加します。正四面体と正八面体で確認しました。解が見つからなければエラーを返します。紙厚、層の順序、連続した折り手順は未検証です。
+
+### 平面配置の計算方法
+
+1. 面の隣接関係を幅優先でたどり、切れ目の末端を短くして曲面を円板にします。`--root-face` が探索の起点、`--candidate` が枝刈りの回数です。省略すると面数に応じた長さで止めます。`--cut U-V` で残す切れ目を指定できます。切れ目は立体表面の継ぎ目に対応し、紙の内部はつながっています。
+2. 境界に二角形を追加し、各頂点の角度の総和と多角形の閉じ方を制約にします。式(16)、(18)の射影を疎行列の LU 分解で計算し、面の回転と平行移動を順に求めます。実装では射影した勾配を L-BFGS-B に渡し、式(19)の違反と隙間の広がりを抑えます。
+3. 式(9)とドロネー条件を検査し、必要な辺を円弧に沿って分割します。分割後に隣接する頂点の条件を再検査し、ボロノイ図の境界を谷、母点への線を山としてつなぎます。最後に外周が一つで凸になることと面積の一致を検査します。
+
+原論文の重心座標による再配置、一般の凹形状に合わせた折り込み領域の決定、深すぎるひだを押し込む sink fold は未実装です。分割は各辺128区間、各頂点2,048点を上限としています。
+
 ## Stanford Bunny の全4,968面を一枚の帯でつなぐ
 
-ブラウザ版のサンプルで「Stanford Bunny」を選ぶと、「一枚紙」「長方形」「一枚の帯で全体をつなぐ」が選択されます。「展開図を生成」を押し、区間番号またはスライダーで見たい場所に移動してください。白い部分が選択した区間、灰色の部分が隣の区間です。FOLD を有効にすると「折り後の表面」で出力した3D座標を確認できます。重なる余白はこの表示では省略します。
+ブラウザで「Stanford Bunny」を選び、「一枚紙」の「余白の折り方」を「一枚の帯で全体をつなぐ」にします。用紙を「長方形」、ルート面を0にします。「展開図を生成」を押し、区間番号またはスライダーで見たい場所に移動してください。白い部分が選択した区間、灰色の部分が隣の区間です。FOLD を有効にすると「折り後の表面」で出力した3D座標を確認できます。重なる余白はこの表示では省略します。
 
 ```bash
 python3 -m mac_origamizer.cli mac_origamizer/static/bunny.obj --sheet-method band -o bunny_band.svg --fold bunny_band.fold
@@ -124,12 +150,14 @@ SVGは用紙全体の折り線を表します。FOLDは各区間の平面・3D�
 
 正方形・長方形を選ぶと、凸多角形を囲む用紙を取り、はみ出す部分を凸多角形の辺に沿って裏側に畳みます。重なった余白にも対応する折り線を写し、用紙全体が埋まること、四辺だけが外周になること、各パネルの辺長が折り後も保たれることを確認します。
 
-この探索で扱える形状には限りがあります。舘知宏氏の手法にある一般の頂点moleculeのVoronoi折り、edge splitting、crimp/sink foldを含む大域的な制約解法は未実装です。各パネルの折り後の座標は検査しますが、紙厚、重なる層の順序、平面からの連続した折り手順は検証しません。`--experimental-tucks` は切断辺の対応と、凸な頂点molecule内のVoronoi境界（谷）および生成点への折り線（山）をガイドとして描きます。[Origamizing Polyhedral Surfaces](https://origami.c.u-tokyo.ac.jp/~tachi/cg/OrigamizingPolyhedralSurfaces_tachi_IEEETVCG.pdf)
+辺の分割と面全体の数値最適化は `tachi-map` と `tachi` に実装しています。各パネルの折り後の座標は検査しますが、紙厚、重なる層の順序、平面からの連続した折り手順は検証しません。`--experimental-tucks` は切断辺の対応と、凸な頂点molecule内のVoronoi境界（谷）および生成点への折り線（山）をガイドとして描きます。[Origamizing Polyhedral Surfaces](https://origami.c.u-tokyo.ac.jp/~tachi/cg/OrigamizingPolyhedralSurfaces_tachi_IEEETVCG.pdf)
 
 FOLDでは、展開によって分離した切断辺の各コピーを境界辺 `B` として保存します。偶然座標が一致した頂点も、ヒンジで接続されていなければ別の紙頂点として扱います。山折りの角度は負、谷折りは正です。単位と標準フィールドの定義は[FOLD仕様](https://github.com/edemaine/fold/blob/main/doc/spec.md)に従います。
 
 ## ファイル構成と役割
 
+- `mac_origamizer/tachi.py`、`mac_origamizer/tachi_diagram.py`、`mac_origamizer/tachi_fold.py`
+  - 舘方式の面配置、辺の細分化とボロノイ図、凸多面体のひだと立体検証。
 - `mac_origamizer/geometry.py`
   - 2D/3Dベクトル、距離、外積、三角形の第三点配置、法線、符号付き二面角などの幾何ユーティリティ。
 - `mac_origamizer/mesh.py`

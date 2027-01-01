@@ -28,9 +28,10 @@ export function Preview({ mesh, result, view, changeView, busy }) {
   const isFolded = view === "folded";
   const is3D = view === "model" || isFolded;
   const band = result?.pattern.band;
-  const foldedLabel = "折り後の表面";
+  const foldedLabel = band ? "折り後の表面" : "折り後のひだ";
   const [folded, setFolded] = useState(null);
-  const foldUrl = isFolded && band ? result.fold : null;
+  const foldUrl =
+    isFolded && (band || result?.pattern.moleculeFolds) ? result.fold : null;
   useEffect(() => {
     if (!foldUrl) return;
     const controller = new AbortController();
@@ -48,15 +49,24 @@ export function Preview({ mesh, result, view, changeView, busy }) {
         // The surplus paper in a band lies on the same facets. Display the
         // designated surface triangles from the folded frame only.
         const sources = doc["faces_mo:surface"];
-        const vertices = [],
-          faces = [];
-        doc.faces_vertices.forEach((ids, i) => {
-          if (sources[i] === null) return;
-          faces.push(
-            ids.map((id) => vertices.push(frame.vertices_coords[id]) - 1),
-          );
-        });
-        const model = prepareModel({ vertices, faces });
+        let model;
+        if (band) {
+          const vertices = [],
+            faces = [];
+          doc.faces_vertices.forEach((ids, i) => {
+            if (sources[i] === null) return;
+            faces.push(
+              ids.map((id) => vertices.push(frame.vertices_coords[id]) - 1),
+            );
+          });
+          model = prepareModel({ vertices, faces });
+        } else {
+          model = prepareModel({
+            vertices: frame.vertices_coords,
+            faces: doc.faces_vertices,
+            sources,
+          });
+        }
         if (!controller.signal.aborted) setFolded({ url: foldUrl, model });
       } catch (error) {
         if (!controller.signal.aborted)
@@ -250,7 +260,7 @@ export function Preview({ mesh, result, view, changeView, busy }) {
             <UnfoldVertical />
             展開図
           </button>
-          {band && result.fold && (
+          {(band || result?.pattern.moleculeFolds) && result.fold && (
             <button
               aria-pressed={isFolded}
               onClick={() => changeView("folded")}
@@ -311,7 +321,9 @@ export function Preview({ mesh, result, view, changeView, busy }) {
         )}
         <div className="stage-caption">
           {isFolded
-            ? "FOLDの折り後の表面 · 重なる余白は非表示"
+            ? band
+              ? "FOLDの折り後の表面 · 重なる余白は非表示"
+              : "折り後の配置 · 灰は表面、青緑はひだ・余白"
             : is3D
               ? "入力メッシュの平行投影"
               : tiles
@@ -468,6 +480,18 @@ export function Preview({ mesh, result, view, changeView, busy }) {
             <i />
             境界
           </span>
+          {(result.pattern.moleculeFolds || result.pattern.tachi) && (
+            <>
+              <span>
+                <i className="tuck-mountain" />
+                ひだの山折り
+              </span>
+              <span>
+                <i className="tuck-valley" />
+                ひだの谷折り
+              </span>
+            </>
+          )}
           {result.pattern.hasCuts && (
             <span>
               <i className="cut" />

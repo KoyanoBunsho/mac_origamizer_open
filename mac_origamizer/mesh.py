@@ -16,6 +16,29 @@ def sides(face):
     return zip(face, face[1:] + face[:1])
 
 
+def paper_boundary(panels):
+    """Follow the single oriented rim of consistently wound paper panels."""
+    directed = {}
+    for f in panels:
+        for a, b in sides(f):
+            if (b, a) in directed:
+                del directed[b, a]
+            else:
+                directed[a, b] = True
+    outgoing = dict(directed.keys())
+    if not outgoing or len(outgoing) != len(directed):
+        raise ValueError("paper boundary touches itself")
+    first = next(iter(outgoing))
+    loop = []
+    i = first
+    while i in outgoing:
+        loop.append(i)
+        i = outgoing.pop(i)
+    if i != first or outgoing:
+        raise ValueError("a single-sheet layout needs one connected boundary")
+    return loop
+
+
 @dataclass
 class Mesh:
     vertices: list[Vec3]

@@ -713,6 +713,12 @@ fieldset {
 .legend .cut {
   border-top-style: dashed;
 }
+.legend .tuck-mountain {
+  border-color: #d66a00;
+}
+.legend .tuck-valley {
+  border-color: #00a2c7;
+}
 .legend .mountain {
   border-color: #c54f4c;
 }

@@ -89,7 +89,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         type=int,
         help="Layouts to compare (default 4 for nets, 16 for single sheets)",
     )
-    p.add_argument("--candidate", type=int, help="Use one layout by zero-based index")
+    p.add_argument(
+        "--candidate",
+        type=int,
+        help="Use one layout by zero-based index (Tachi methods: cut tree pruning rounds)",
+    )
     p.add_argument(
         "--cut",
         action="append",
@@ -114,8 +118,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--sheet-method",
-        choices=("auto", "tucks", "strip", "band"),
-        help="Single-sheet construction: hidden tucks, repeating strips, a connected band (default rectangle), or automatic search",
+        choices=("auto", "tucks", "tachi-map", "tachi", "strip", "band"),
+        help="Single-sheet construction: search (auto), boundary pockets (tucks), Tachi 2010 2D study (tachi-map) or 3D verification (tachi), experimental tiles (strip), or one connected band (band, default rectangle)",
     )
     p.add_argument(
         "--pleat",
@@ -149,7 +153,15 @@ def run(
     pleat=None,
 ) -> tuple[Path, Path | None, list[str]]:
     single_sheet = single_sheet or paper_shape is not None or sheet_method is not None
-    if sheet_method not in (None, "auto", "tucks", "strip", "band"):
+    if sheet_method not in (
+        None,
+        "auto",
+        "tucks",
+        "tachi-map",
+        "tachi",
+        "strip",
+        "band",
+    ):
         raise ValueError("Unknown single-sheet construction")
     if sheet_method == "band" and paper_shape is None:
         paper_shape = "rectangle"
@@ -204,7 +216,11 @@ def run(
                     fixed_cuts=fixed_cuts,
                     flip_side=flip_side,
                     **(
-                        {"pleat": pleat, "paper_shape": paper_shape or "convex"}
+                        {
+                            "pleat": pleat,
+                            "paper_shape": paper_shape or "convex",
+                            "method": sheet_method or "auto",
+                        }
                         if single_sheet
                         else {}
                     ),

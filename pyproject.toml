@@ -11,6 +11,9 @@ requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [{name="OpenAI ChatGPT generated starter implementation"}]
 
+[project.optional-dependencies]
+tachi = ["numpy>=1.23", "scipy>=1.10"]
+
 [project.scripts]
 mac-origamizer = "mac_origamizer.cli:main"
 mac-origamizer-gui = "mac_origamizer.gui:main"
