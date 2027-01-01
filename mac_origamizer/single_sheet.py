@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
-from math import degrees, isfinite, sqrt
+from collections import defaultdict, deque
+from math import cos, degrees, isfinite, radians, sin, sqrt
 
 from .exporters import paper_topology
 from .geometry import (
@@ -299,6 +299,76 @@ def _complete(mesh, pattern, pleat=None):
         folded_vertices=dict(enumerate(folded)),
         surface_sources=sources,
     )
+
+
+def _check_crease_pose(pattern):
+    """Reconstruct every triangle from paper coordinates and signed hinge angles.
+
+    Only the root triangle uses target coordinates to align the rigid frame.
+    Each other hinge must give the same pose, even around cycles.
+    """
+    faces, target = pattern.faces, pattern.folded_vertices
+    root = max(faces, key=lambda f: polygon_area_2d(f.points))
+    a, b, c = root.vertex_ids
+    normal = (target[b] - target[a]).cross(target[c] - target[a]).normalized()
+    direction = (root.points[1] - root.points[0]).normalized()
+    axis = (target[b] - target[a]).normalized()
+    horizontal = axis * direction.x - normal.cross(axis) * direction.y
+    frames = {root.face_index: (normal, horizontal)}
+    positions = {v: target[v] for v in root.vertex_ids}
+    xmin, ymin, xmax, ymax = pattern.bounds()
+    tol = 1e-7 * max(xmax - xmin, ymax - ymin)
+    for a, b in sides(root.vertex_ids):
+        length = (root.point_for_vertex(b) - root.point_for_vertex(a)).norm()
+        if abs((positions[b] - positions[a]).norm() - length) > tol:
+            raise ValueError("root panel changes length")
+    neighbors = defaultdict(list)
+    for crease in pattern.creases:
+        if len(crease.face_ids) == 2:
+            i, j = crease.face_ids
+            if crease.angle is None or not isfinite(crease.angle):
+                raise ValueError("missing fold angle at an interior hinge")
+            neighbors[i].append((j, crease))
+            neighbors[j].append((i, crease))
+    queue = deque([root.face_index])
+    while queue:
+        i = queue.popleft()
+        n, x = frames[i]
+        y = n.cross(x)
+        for j, crease in neighbors[i]:
+            u, v = crease.edge
+            if (u, v) not in sides(faces[i].vertex_ids):
+                u, v = v, u
+            # Subtracting two reconstructed positions can magnify accumulated
+            # errors on short hinges. Rotate the paper direction in the local
+            # orthonormal frame instead, transporting both axes around loops.
+            start = faces[i].point_for_vertex(u)
+            along = (faces[i].point_for_vertex(v) - start).normalized()
+            axis = x * along.x + y * along.y
+            angle = radians(-crease.angle)
+            normal = (n * cos(angle) + axis.cross(n) * sin(angle)).normalized()
+            across = normal.cross(axis)
+            horizontal = (axis * along.x - across * along.y).normalized()
+            if j in frames:
+                other_n, other_x = frames[j]
+                if (normal - other_n).norm() > 1e-6 or (
+                    horizontal - other_x
+                ).norm() > 1e-6:
+                    raise ValueError("hinge angles disagree around a loop of paper")
+                continue
+            face = faces[j]
+            w = next(k for k in face.vertex_ids if k not in (u, v))
+            offset = face.point_for_vertex(w) - start
+            p = positions[u] + axis * along.dot(offset) + across * along.cross(offset)
+            if w in positions and (positions[w] - p).norm() > tol:
+                raise ValueError("hinge angles split a shared paper vertex")
+            positions.setdefault(w, p)
+            frames[j] = (normal, horizontal)
+            queue.append(j)
+    if len(frames) != len(faces):
+        raise ValueError("paper panels are disconnected")
+    if any((p - target[v]).norm() > tol for v, p in positions.items()):
+        raise ValueError("crease angles do not reproduce the target pose")
 
 
 def single_sheet(

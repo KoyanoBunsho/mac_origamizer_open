@@ -241,7 +241,10 @@ class Handler(BaseHTTPRequestHandler):
                 sheet_method=field("sheet_method", "auto")
                 if mode == "single"
                 else None,
-                paper_shape=field("paper_shape", "convex")
+                paper_shape=field(
+                    "paper_shape",
+                    "rectangle" if field("sheet_method") == "band" else "convex",
+                )
                 if mode == "single"
                 else None,
                 candidate=int(candidate) if candidate else None,

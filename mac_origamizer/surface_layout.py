@@ -59,7 +59,7 @@ def _gap(distance2, dy):
     return sqrt(max(0.0, distance2 - dy * dy))
 
 
-def place_site(uv, junctions, height, cover):
+def place_site(uv, junctions, height, cover, *, clearance=_CLEARANCE):
     """Minimize strip width over candidate rigid poses with nonexpanding anchors."""
     left, right = [list(g.turns(height)) if g else [] for g in junctions]
     # Check all breakpoints. Between consecutive breakpoints each side is a
@@ -69,7 +69,7 @@ def place_site(uv, junctions, height, cover):
         (_gap(abs(a - b) ** 2, y - z) for y, a in left for z, b in right), default=0.0
     )
     if not cover:
-        return Placement(across + 2 * _CLEARANCE, (), junctions)
+        return Placement(across + 2 * clearance, (), junctions)
 
     pts = tuple(uv.values())
     # Try placing each face edge parallel to its connection and compromise
@@ -90,8 +90,8 @@ def place_site(uv, junctions, height, cover):
     best = None
     for rotation in rotations:
         rotated = tuple(p * rotation for p in pts)
-        low = _CLEARANCE - min(p.imag for p in rotated)
-        high = height - _CLEARANCE - max(p.imag for p in rotated)
+        low = clearance - min(p.imag for p in rotated)
+        high = height - clearance - max(p.imag for p in rotated)
         if low > high:
             continue
         offsets = [(low + high) / 2, low, high]
@@ -113,7 +113,7 @@ def place_site(uv, junctions, height, cover):
                         for z, constraints in zip(rotated, corners)
                     )
                 )
-            width = max(across, sum(xlimits)) + 2 * _CLEARANCE
+            width = max(across, sum(xlimits)) + 2 * clearance
             if best is None or width < best.width - 1e-12:
                 x0 = (width + xlimits[0] - xlimits[1]) / 2
                 delta = complex(x0, y0)

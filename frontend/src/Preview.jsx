@@ -24,11 +24,65 @@ export function Preview({ mesh, result, view, changeView, busy }) {
     [wire, setWire] = useState(false);
   const [expanded, setExpanded] = useState(false),
     [size, setSize] = useState([1, 1]);
-  const model = useMemo(() => mesh && prepareModel(mesh), [mesh]);
-  const is3D = view === "model";
+  const inputModel = useMemo(() => mesh && prepareModel(mesh), [mesh]);
+  const isFolded = view === "folded";
+  const is3D = view === "model" || isFolded;
+  const band = result?.pattern.band;
+  const foldedLabel = "折り後の表面";
+  const [folded, setFolded] = useState(null);
+  const foldUrl = isFolded && band ? result.fold : null;
+  useEffect(() => {
+    if (!foldUrl) return;
+    const controller = new AbortController();
+    async function loadFold() {
+      try {
+        const response = await fetch(foldUrl, { signal: controller.signal });
+        if (!response.ok)
+          throw new Error("折り後の形状を取得できませんでした。");
+        const doc = await response.json();
+        const frame = doc.file_frames?.find((f) =>
+          f.frame_classes?.includes("foldedForm"),
+        );
+        if (!frame?.vertices_coords)
+          throw new Error("FOLDに折り後の座標がありません。");
+        // The surplus paper in a band lies on the same facets. Display the
+        // designated surface triangles from the folded frame only.
+        const sources = doc["faces_mo:surface"];
+        const vertices = [],
+          faces = [];
+        doc.faces_vertices.forEach((ids, i) => {
+          if (sources[i] === null) return;
+          faces.push(
+            ids.map((id) => vertices.push(frame.vertices_coords[id]) - 1),
+          );
+        });
+        const model = prepareModel({ vertices, faces });
+        if (!controller.signal.aborted) setFolded({ url: foldUrl, model });
+      } catch (error) {
+        if (!controller.signal.aborted)
+          setFolded({ url: foldUrl, error: error.message });
+      }
+    }
+    loadFold();
+    return () => controller.abort();
+  }, [foldUrl, band]);
+  const model = isFolded
+    ? folded?.url === foldUrl
+      ? folded.model
+      : null
+    : inputModel;
   const [detail, setDetail] = useState(0),
     [overview, setOverview] = useState(false);
   const tiles = result?.pattern.tiles;
+  const paperHeight = result?.pattern.paperSize?.[1];
+  const fullRows = useMemo(() => {
+    if (!tiles?.length) return 0;
+    const maxTileHeight = tiles.reduce(
+      (max, tile) => Math.max(max, tile.height),
+      0,
+    );
+    return Math.floor(paperHeight / maxTileHeight);
+  }, [tiles, paperHeight]);
   const current = Math.min(detail, (tiles?.length || 1) - 1);
   const tileUrl =
     !is3D && !overview && result?.preview
@@ -181,9 +235,12 @@ export function Preview({ mesh, result, view, changeView, busy }) {
     >
       <div className="viewer-head">
         <div className="tabs" aria-label="表示切替">
-          <button aria-pressed={is3D} onClick={() => changeView("model")}>
+          <button
+            aria-pressed={view === "model"}
+            onClick={() => changeView("model")}
+          >
             <Box />
-            3Dモデル
+            入力モデル
           </button>
           <button
             aria-pressed={!is3D}
@@ -193,6 +250,15 @@ export function Preview({ mesh, result, view, changeView, busy }) {
             <UnfoldVertical />
             展開図
           </button>
+          {band && result.fold && (
+            <button
+              aria-pressed={isFolded}
+              onClick={() => changeView("folded")}
+            >
+              <Box />
+              {foldedLabel}
+            </button>
+          )}
         </div>
         <div className="viewer-tools">
           {is3D && (
@@ -221,9 +287,11 @@ export function Preview({ mesh, result, view, changeView, busy }) {
           ref={canvas}
           tabIndex={0}
           aria-label={
-            is3D
-              ? "3Dモデル。ドラッグまたは矢印キーで回転"
-              : "展開図。ドラッグまたは矢印キーで移動"
+            isFolded
+              ? foldedLabel + "。ドラッグまたは矢印キーで回転"
+              : is3D
+                ? "入力モデル。ドラッグまたは矢印キーで回転"
+                : "展開図。ドラッグまたは矢印キーで移動"
           }
           onKeyDown={keyboard}
           onPointerDown={(e) => {
@@ -242,20 +310,31 @@ export function Preview({ mesh, result, view, changeView, busy }) {
           </div>
         )}
         <div className="stage-caption">
-          {is3D
-            ? "平行投影"
-            : tiles
-              ? overview
-                ? "用紙全体の区間配置"
-                : "反復タイルの折り線"
-              : "平面図"}
+          {isFolded
+            ? "FOLDの折り後の表面 · 重なる余白は非表示"
+            : is3D
+              ? "入力メッシュの平行投影"
+              : tiles
+                ? overview
+                  ? "用紙全体の区間配置"
+                  : band
+                    ? `帯の区間 ${formatNumber.format(current + 1)} / ${formatNumber.format(tiles.length)}`
+                    : "反復タイルの折り線"
+                : "平面図"}
         </div>
         {tileUrl && loadedTile?.url === tileUrl && loadedTile.error && (
           <div className="busy-indicator" role="alert">
             {loadedTile.error}
           </div>
         )}
-        {(busy || (tileUrl && loadedTile?.url !== tileUrl)) && (
+        {foldUrl && folded?.url === foldUrl && folded.error && (
+          <div className="busy-indicator" role="alert">
+            {folded.error}
+          </div>
+        )}
+        {(busy ||
+          (foldUrl && folded?.url !== foldUrl) ||
+          (tileUrl && loadedTile?.url !== tileUrl)) && (
           <div className="busy-indicator" role="status">
             <i />
             処理中…
@@ -295,16 +374,25 @@ export function Preview({ mesh, result, view, changeView, busy }) {
           </button>
         </div>
       </div>
+      {band && (
+        <p className="feedback" role="note">
+          各区間は一枚の帯でつながります。余白は各面に重なり、180度折りの山谷と層順、折り手順は未検証です。
+          {fullRows > 1 &&
+            ` 各入力面には、タイルの反復だけで少なくとも${formatNumber.format(fullRows)}枚の紙が重なります。`}
+        </p>
+      )}
       {!is3D && tiles && (
         <div className="wrap-controls">
-          <label>
-            <input
-              type="checkbox"
-              checked={overview}
-              onChange={(e) => setOverview(e.target.checked)}
-            />
-            用紙全体
-          </label>
+          {(!band || fullRows > 1) && (
+            <label>
+              <input
+                type="checkbox"
+                checked={overview}
+                onChange={(e) => setOverview(e.target.checked)}
+              />
+              用紙全体
+            </label>
+          )}
           <label>
             区間{" "}
             <input
@@ -325,6 +413,17 @@ export function Preview({ mesh, result, view, changeView, busy }) {
             / {formatNumber.format(tiles.length)}
           </label>
           {!overview && <span>入力面 {tiles[current].face + 1}</span>}
+          {band && (
+            <input
+              type="range"
+              aria-label="帯の表示区間"
+              min="1"
+              max={tiles.length}
+              value={current + 1}
+              disabled={overview}
+              onChange={(e) => setDetail(Number(e.target.value) - 1)}
+            />
+          )}
         </div>
       )}
       <div className="metrics">

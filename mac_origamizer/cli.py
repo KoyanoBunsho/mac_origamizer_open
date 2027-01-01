@@ -5,6 +5,8 @@ from contextlib import ExitStack
 from tempfile import NamedTemporaryFile
 from pathlib import Path
 
+from .band import Band
+from .band_export import write_band
 from .exporters import read_fold, write_fold, write_svg
 from .mesh import read_mesh
 from .molecules import build_molecule_mesh
@@ -112,8 +114,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--sheet-method",
-        choices=("auto", "tucks", "strip"),
-        help="Single-sheet construction: hidden tucks, connected strips with inward pleats, or try both",
+        choices=("auto", "tucks", "strip", "band"),
+        help="Single-sheet construction: hidden tucks, repeating strips, a connected band (default rectangle), or automatic search",
     )
     p.add_argument(
         "--pleat",
@@ -147,8 +149,10 @@ def run(
     pleat=None,
 ) -> tuple[Path, Path | None, list[str]]:
     single_sheet = single_sheet or paper_shape is not None or sheet_method is not None
-    if sheet_method not in (None, "auto", "tucks", "strip"):
+    if sheet_method not in (None, "auto", "tucks", "strip", "band"):
         raise ValueError("Unknown single-sheet construction")
+    if sheet_method == "band" and paper_shape is None:
+        paper_shape = "rectangle"
     if sheet_method == "strip" and paper_shape is None:
         paper_shape = "square"
     wrap = None
@@ -180,12 +184,16 @@ def run(
         wrap_allowed = paper_shape in ("square", "rectangle") and not (
             fixed_cuts or pleat or candidate is not None or flip_side
         )
-        if sheet_method == "strip" and not wrap_allowed:
+        if sheet_method in ("strip", "band") and not wrap_allowed:
             raise ValueError(
                 "帯状の折り込みは正方形・長方形に対応します。切断辺・ひだ・展開候補・裏面指定はコンパクトな展開候補用です。"
             )
-        if sheet_method == "strip":
-            wrap = SurfaceWrap(mesh, root_face, paper_shape)
+        if sheet_method in ("strip", "band"):
+            wrap = (
+                Band(mesh, root_face)
+                if sheet_method == "band"
+                else SurfaceWrap(mesh, root_face, paper_shape)
+            )
         else:
             try:
                 pattern = generate(
@@ -244,7 +252,18 @@ def run(
                 staged = Path(tmp.name)
             cleanup.callback(staged.unlink, missing_ok=True)
             pending.append((staged, path))
-        if wrap is not None:
+        if isinstance(wrap, Band):
+            report_warnings.extend(
+                write_band(
+                    wrap,
+                    paper_shape,
+                    pending[0][0],
+                    pending[1][0] if fold_path else None,
+                    unit or "unit",
+                )
+            )
+        elif wrap is not None:
+            report_warnings.extend(wrap.warnings)
             write_wrap(
                 wrap,
                 pending[0][0],
@@ -252,16 +271,13 @@ def run(
                 unit or "unit",
             )
         else:
+            report_warnings.extend(pattern.warnings)
             write_svg(pattern, pending[0][0], show_faces=show_faces)
             if fold_path:
                 write_fold(pattern, pending[1][0])
         for staged, path in pending:
             staged.replace(path)
-    return (
-        svg_path,
-        fold_path,
-        report_warnings + (wrap.warnings if wrap is not None else pattern.warnings),
-    )
+    return svg_path, fold_path, report_warnings
 
 
 def main(argv: list[str] | None = None) -> int:

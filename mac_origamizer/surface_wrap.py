@@ -84,13 +84,15 @@ def _anchor(charts, a, b):
 
 
 def _grid(chart, width, phase):
-    sx, sy = 0.5, abs(chart.flap.imag) * 0.5
+    sx, sy = 0.5, abs((chart.flap if chart.depth else chart.tip).imag) * 0.5
     height = chart.height / chart.length
     # The diameter of the convex union of facet and flap bounds how far
     # each cone insertion can modify the background.
-    padding = 1.01 * max(
-        1, abs(chart.tip - chart.flap), abs(chart.flap), abs(1 - chart.flap)
-    )
+    padding = 1.01
+    if chart.depth:
+        padding *= max(
+            1, abs(chart.tip - chart.flap), abs(chart.flap), abs(1 - chart.flap)
+        )
     rows = range(
         floor(-padding / sy - phase.imag), ceil((height + padding) / sy - phase.imag)
     )
@@ -103,10 +105,11 @@ def _grid(chart, width, phase):
 
 
 def _background(chart, width, phase):
-    # An accordion in each coordinate fits the whole plane into a rectangle
-    # inside the unfolded reverse-side flap.
+    # The midpoints on the two sloping sides bound an inscribed rectangle.
+    # A flat band keeps the entire extension on the facet itself.
     sx, sy, rows, cols = _grid(chart, width, phase)
-    left = chart.flap.real * 0.5
+    left = (chart.flap if chart.depth else chart.tip).real * 0.5
+    sy_target = -sy if chart.depth else sy
     charts = []
     for j in rows:
         for i in cols:
@@ -114,7 +117,7 @@ def _background(chart, width, phase):
                 [
                     (
                         complex((col + phase.real) * sx, (row + phase.imag) * sy),
-                        complex(left + (col % 2) * sx, -(row % 2) * sy),
+                        complex(left + (col % 2) * sx, (row % 2) * sy_target),
                     )
                     for col, row in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
                 ]

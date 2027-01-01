@@ -4,17 +4,24 @@ from functools import lru_cache
 from xml.etree import ElementTree as ET
 
 
+def _has_tiles(header):
+    return (
+        b'data-layout="surface-wrap"' in header
+        or b'data-layout="continuous-band"' in header
+    )
+
+
 def wrap_preview_url(svg):
     with svg.open("rb") as src:
         header = src.read(600).split(b">", 1)[0]
-    return "/api/wrap/" + svg.stem if b'data-layout="surface-wrap"' in header else None
+    return "/api/wrap/" + svg.stem if _has_tiles(header) else None
 
 
 @lru_cache(maxsize=6)
 def _index(path, identity):
     with path.open("rb") as src:
         header = src.readline(16_384)
-        if b'data-layout="surface-wrap"' not in header:
+        if not _has_tiles(header):
             raise ValueError("このSVGは帯状の展開図ではありません。")
         root = ET.fromstring(header.split(b"<defs>", 1)[0] + b"</svg>")
         offsets = []
@@ -36,6 +43,7 @@ def _index(path, identity):
             )
             offsets.append(offset)
         return {
+            "band": root.get("data-layout") == "continuous-band",
             "paperShape": root.get("data-paper-shape"),
             "paperSize": [
                 float(root.get("data-paper-" + k)) for k in ("width", "height")
@@ -53,14 +61,25 @@ def wrap_preview(path, index=None):
         return meta
     if not 0 <= index < len(offsets):
         raise ValueError("区間番号が範囲外です。")
+    # A band has one common scale. Show the neighboring creases on either
+    # side so the selected column cannot be mistaken for a separate piece.
+    tiles = meta["tiles"]
+    radius = 3 if meta["band"] else 0
+    rows = []
     with path.open("rb") as src:
-        src.seek(offsets[index])
-        row = ET.fromstring(
-            b'<svg xmlns:xlink="http://www.w3.org/1999/xlink">'
-            + src.readline()
-            + b"</svg>"
-        )
-    return [
-        {"kind": p.get("data-kind"), "d": p.get("d")}
-        for p in row.findall(".//path[@data-kind]")
-    ]
+        for i in range(max(0, index - radius), min(len(tiles), index + radius + 1)):
+            src.seek(offsets[i])
+            row = ET.fromstring(
+                b'<svg xmlns:xlink="http://www.w3.org/1999/xlink">'
+                + src.readline()
+                + b"</svg>"
+            )
+            for p in row.findall(".//path[@data-kind]"):
+                item = {"kind": p.get("data-kind"), "d": p.get("d")}
+                if i != index:
+                    item["dx"] = (tiles[i]["x"] - tiles[index]["x"]) / tiles[index][
+                        "height"
+                    ]
+                    item["span"] = tiles[i]["viewWidth"]
+                rows.append(item)
+    return rows

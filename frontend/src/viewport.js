@@ -113,7 +113,12 @@ export function readPattern(source) {
     paperSize,
     unit: attrs.getAttribute("data-paper-unit"),
   };
-  if (attrs.getAttribute("data-layout") === "surface-wrap") {
+  if (
+    ["surface-wrap", "continuous-band"].includes(
+      attrs.getAttribute("data-layout"),
+    )
+  ) {
+    stock.band = attrs.getAttribute("data-layout") === "continuous-band";
     const tiles = Array.from(doc.querySelectorAll("pattern"), (el) => ({
       x: Number(el.getAttribute("x")),
       width: Number(el.getAttribute("width")),
@@ -187,7 +192,10 @@ export function readPattern(source) {
 export function drawWrap(ctx, w, h, pattern, camera, detail, paths) {
   const tile = detail === null ? null : pattern.tiles[detail];
   const [width, height] = tile ? [tile.width, tile.height] : pattern.paperSize;
-  const scale = Math.min((w * 0.81) / width, (h * 0.75) / height) * camera.zoom;
+  const band = pattern.band && tile;
+  const scale =
+    Math.min((w * (band ? 0.55 : 0.81)) / width, (h * 0.75) / height) *
+    camera.zoom;
   ctx.save();
   ctx.translate(
     (w - width * scale) / 2 + camera.x,
@@ -198,15 +206,27 @@ export function drawWrap(ctx, w, h, pattern, camera, detail, paths) {
   ctx.fillRect(0, 0, width, height);
   ctx.strokeStyle = "#464e56";
   ctx.lineWidth = 1 / scale;
-  ctx.strokeRect(0, 0, width, height);
+  if (!band) ctx.strokeRect(0, 0, width, height);
   if (tile) {
     const local = tile.width / (tile.viewWidth ?? 3.5);
     ctx.translate(0, height);
     ctx.scale(local, -local);
     ctx.lineWidth = 1 / (scale * local);
+    if (band) {
+      ctx.fillStyle = "#d3d5d6";
+      for (const path of paths || []) {
+        if (path.dx) ctx.fillRect(path.dx, 0, path.span, 1);
+      }
+    }
     for (const path of paths || []) {
+      ctx.save();
+      if (path.dx) {
+        ctx.translate(path.dx, 0);
+        ctx.globalAlpha = 0.45;
+      }
       ctx.strokeStyle = { U: "#425264", M: "#b94735", V: "#3270ad" }[path.kind];
       ctx.stroke(new Path2D(path.d));
+      ctx.restore();
     }
   } else {
     ctx.strokeStyle = "#7d8388";

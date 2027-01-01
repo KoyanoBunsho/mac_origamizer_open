@@ -9,11 +9,10 @@ def _num(v):
     return format(v, ".13g")
 
 
-def _pattern_paths(tile, n, pitch):
+def _pattern_paths(segments, n, pitch):
     lines = {k: [] for k in ("U", "M", "V")}
-    for (a, b), kind in zip(tile.edges, tile.folds):
+    for kind, u, v in segments:
         if kind in ("U", "M", "V"):
-            u, v = tile.flat[a], tile.flat[b]
             lines[kind].append(f"M{u.real:.9g},{u.imag:.9g}L{v.real:.9g},{v.imag:.9g}")
     colors = {"U": "#425264", "M": "#b94735", "V": "#3270ad"}
     reverse = {"U": "U", "M": "V", "V": "M"}
@@ -67,13 +66,18 @@ def _write_frames(out, index, fi, chart, tile, unit):
     out.write(json.dumps(pose, separators=(",", ":"), allow_nan=False))
 
 
-def write_wrap(wrap, svg_path, fold_path, unit="unit"):
-    w, h = wrap.width, wrap.height
+def _dimensions(w, h, unit):
     dims = f'width="1000" height="{_num(1000 * h / w)}"'
     if unit != "unit":
         factor = {"m": 1000, "um": 0.001, "nm": 1e-6}.get(unit, 1)
         suffix = "mm" if unit in ("m", "um", "nm") else unit
         dims = f'width="{_num(w * factor)}{suffix}" height="{_num(h * factor)}{suffix}"'
+    return dims
+
+
+def write_wrap(wrap, svg_path, fold_path, unit="unit"):
+    w, h = wrap.width, wrap.height
+    dims = _dimensions(w, h, unit)
     columns, rects = [], []
     with ExitStack() as files:
         svg = files.enter_context(open(svg_path, "w", encoding="utf-8"))
@@ -93,8 +97,12 @@ def write_wrap(wrap, svg_path, fold_path, unit="unit"):
             width, height = layout.width * c.length, c.height
             view_width = _num(layout.width)
             pitch = 2 * height / c.length
+            segments = (
+                (kind, tile.flat[a], tile.flat[b])
+                for (a, b), kind in zip(tile.edges, tile.folds)
+            )
             svg.write(
-                f'<pattern id="c{n}" x="{_num(x)}" y="0" width="{_num(width)}" height="{_num(2 * height)}" patternUnits="userSpaceOnUse" viewBox="0 0 {view_width} {_num(pitch)}" preserveAspectRatio="none" data-face="{fi}"><g fill="none" stroke="#425264" stroke-width=".006">{_pattern_paths(tile, n, pitch)}<path d="M0 0H{view_width}M0 {_num(pitch / 2)}H{view_width}"/></g></pattern>\n'
+                f'<pattern id="c{n}" x="{_num(x)}" y="0" width="{_num(width)}" height="{_num(2 * height)}" patternUnits="userSpaceOnUse" viewBox="0 0 {view_width} {_num(pitch)}" preserveAspectRatio="none" data-face="{fi}"><g fill="none" stroke="#425264" stroke-width=".006">{_pattern_paths(segments, n, pitch)}<path d="M0 0H{view_width}M0 {_num(pitch / 2)}H{view_width}"/></g></pattern>\n'
             )
             rects.append(
                 f'<rect x="{_num(x)}" y="0" width="{_num(width)}" height="{_num(h)}" fill="url(#c{n})"/>'

@@ -31,6 +31,7 @@ const defaults = {
   output_name: "",
   write_fold: true,
 };
+const usesBand = (method) => ["band", "strip"].includes(method);
 const modes = [
   {
     id: "net",
@@ -224,10 +225,20 @@ function Settings({ values, setValue, busy, formRef, onGenerate }) {
                 <option value="auto">自動（内側折り込みを優先）</option>
                 <option value="tucks">コンパクトな内側折り込み</option>
                 {values.paper_shape !== "convex" && (
-                  <option value="strip">帯をつないで裏へ折る</option>
+                  <>
+                    <option value="band">一枚の帯で全体をつなぐ</option>
+                    <option value="strip">帯をつないで裏へ折る</option>
+                  </>
                 )}
               </select>
             </label>
+            {values.sheet_method === "band" && (
+              <p className="mode-hint">
+                余白を各面に重ねます。180度折りの山谷と層順は未確定です。
+                {values.paper_shape === "square" &&
+                  "正方形は帯を蛇腹に反復します。FOLDの標準フレームは帯1本分です。"}
+              </p>
+            )}
             {values.sheet_method === "strip" && (
               <p className="mode-hint">
                 隣り合う面を帯でつなぎ、余白を裏に折ります。一部は表面にも重なります。層の順序と折り手順は未検証です。
@@ -255,7 +266,7 @@ function Settings({ values, setValue, busy, formRef, onGenerate }) {
           <ChevronDown className={advanced ? "rotated" : ""} />
         </button>
         <div id="advanced" hidden={!advanced}>
-          {!(values.mode === "single" && values.sheet_method === "strip") && (
+          {!(values.mode === "single" && usesBand(values.sheet_method)) && (
             <>
               {field("candidate", "展開候補", {
                 type: "number",
@@ -344,7 +355,9 @@ function Downloads({ result }) {
               >
                 <FileDown />
                 {k === "fold" && result.pattern.tiles
-                  ? "FOLD（反復タイル）"
+                  ? result.pattern.band
+                    ? "FOLD（帯1本分）"
+                    : "FOLD（反復タイル）"
                   : k.toUpperCase()}
                 を保存
               </a>
@@ -399,7 +412,9 @@ function Editor() {
           ? {
               ...defaults,
               mode: "single",
-              sheet_method: sample === "bunny" ? "strip" : "auto",
+              paper_shape:
+                sample === "bunny" ? "rectangle" : defaults.paper_shape,
+              sheet_method: sample === "bunny" ? "band" : defaults.sheet_method,
             }
           : defaults,
       );
@@ -411,6 +426,13 @@ function Editor() {
         );
         const pattern = await loadPattern(generated, task.signal);
         if (task.signal.aborted) return;
+        if (pattern.tiles)
+          setValues((v) => ({
+            ...v,
+            mode: "single",
+            paper_shape: pattern.paperShape,
+            sheet_method: pattern.band ? "band" : "strip",
+          }));
         setResult({
           ...generated,
           pattern,
@@ -440,7 +462,7 @@ function Editor() {
       [key]: value,
       ...(key === "paper_shape" &&
       value === "convex" &&
-      v.sheet_method === "strip"
+      usesBand(v.sheet_method)
         ? { sheet_method: "tucks" }
         : {}),
     }));
@@ -460,7 +482,7 @@ function Editor() {
       for (const [k, v] of Object.entries(values)) {
         if (
           values.mode === "single" &&
-          values.sheet_method === "strip" &&
+          usesBand(values.sheet_method) &&
           ["candidate", "pleat", "cuts"].includes(k)
         )
           continue;
