@@ -4,9 +4,12 @@ import Origamizer.Boundary
 import Origamizer.Relative
 import Origamizer.Certificate
 import Origamizer.Exposure
+import Origamizer.TargetWalk
 
-/-! Main entry points. These statements use the actual power-of-two
-rounding rule. See docs/origamizer-grid.md for the scope of the models. -/
+/-! Main entry points. The projection theorem is below. For the rigid
+lower panels use lower_decision. Ribbon.Plan.construct builds the
+spatial map for a specified route. Ribbon.relative_decision applies
+to Ribbon.boundarySheets. See docs/origamizer-grid.md for the hypotheses. -/
 
 namespace Origamizer
 

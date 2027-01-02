@@ -2,7 +2,26 @@
 
 [主原稿](origamizer-hardness.tex)は、[Demaine・Tachi（2017）第2節](https://erikdemaine.org/papers/Origamizer_SoCG2017/paper.pdf#page=4)に沿って、面分割を指定した境界付き円板の静的な折り状態を扱う。第2節で閉路の解に依存しない目標を作り、否定例に対する面積下界を導く。第3〜6節で肯定例の折り写像、層順と有効境界を構成し、第7節で直径に対する許容誤差、強 NP 困難性と FPTAS に関する結論を述べる。閉多面体だけの問題、最短辺に対して誤差が小さい問題、平らな紙からの連続運動を要求する問題には適用していない。
 
-Lean では**投影問題の両方向の帰着**と、**立体の折りに関する条件付き定理**を証明した。主原稿の定理全体の形式証明は未完成である。以前の[投影の報告](origamizer-grid.tex)と[誤差の補足](origamizer-small-epsilon.tex)には、それぞれの段階で使った仮定を残している。
+Lean では、**下部の長方形群に対する面積判定**を任意の正規化済み格子グラフについて証明した。上部の経路と目標に関する条件を与えると、五角形全体の写像を構成し、**単純閉曲線の内部による被覆と境界上の距離制限を含む面積判定**まで証明できる。主原稿の強 NP 困難性と FPTAS 不存在の形式証明は未完成である。以前の[投影の報告](origamizer-grid.tex)と[誤差の補足](origamizer-small-epsilon.tex)には、それぞれの段階で使った仮定を残している。
+
+## Lean 4 で証明した同値性
+
+以下の各行で、元のグラフにハミルトン閉路が存在することと、指定した実行可能集合で紙の面積の下限が予算以下になることが同値である。上部の経路を指定する定理の入力に、ハミルトン路や折り写像を用意する必要はない。
+
+| 定理 | 実行可能集合と追加の仮定 |
+|---|---|
+| [grid_decision](../lean/Origamizer.lean) | 水平投影と各縦面の中心線を指定した relaxed |
+| [lower_decision](../lean/Origamizer/LowerDecision.lean) | 基準面の位置を固定し、各縦面の合同な原像と紙全体の単射な区分等長写像を要求する lowerSheets。上部の接続帯は指定しない |
+| [Ribbon.Plan.decision](../lean/Origamizer/Geometric.lean) | 下部の合同な原像、紙全体の区分等長性、目標とその指定部分の被覆、距離制限を課す geometricSheets。上部の経路と目標に下記の条件を課す |
+| [Ribbon.relative_decision](../lean/Origamizer/TargetWalk.lean) | 単純閉曲線の内部からの被覆、指定経路と同期した距離制限、目標によって分断されない球による余剰紙の制限を含む Ribbon.boundarySheets。さらに目標側の経路分解と高さ倍率、直径の上界を与える |
+
+後の3行では、紙全体の二次元 Lebesgue 測度の下限 infArea を拡張非負実数で取る。実行可能集合が空なら下限は正の無限大になる。下限の達成を仮定せず、予算以下の紙が存在することとの同値も面積の差から別に導く。最後の定理は、$J\ge 1/\delta$ と直径の上界 $d$ から $0<\varepsilon/d<\delta$ を導く。直径そのものを $d$ に取れば所望の比になる。両側の乗法誤差を満たす有限な近似値からの閉路判定も同じ定理に含む。
+
+### 立体に関する仮定
+
+[Ribbon.Plan](../lean/Origamizer/Plan.lean) は、導入部に続く直線区間と縦の枝の列である。枝の本数を $k$、水平長を $t$ とし、$k\le n$、$t+w/2<3W$、半減後の幅の条件を使う。高さを伸ばす stretched では幅の条件を Tower.scaled が与える。目標 $Q$ は [RowPanels](../lean/Origamizer/Relative.lean) の座標条件を満たし、指定集合 $T$ の閉包が $Q$ を含み、各点が経路から定まる被覆範囲に入ること、すなわち $T\subseteq\mathrm{swept}(c,K)$ を仮定する。
+
+[Ribbon.Plan.construct](../lean/Origamizer/TargetWalk.lean) はさらに、縦面の3辺と高さ $H$ 以上の弧を $n+1$ 回つないだ目標曲線を BoundaryWalk.Trace で受け取る。閉路の存在から一つの五角形と写像を作り、同じ写像について面積上界、被覆、余剰紙の位置、紙上の単純閉曲線と指定曲線の対応点間の距離上界を示す。紙側の曲線とその内部は構成から導く。目標側の曲線が指定境界を一周し、$T$ が内在的な内部であることは Trace や RowPanels の定義に含まれない。
 
 ## 再現
 
@@ -86,16 +105,26 @@ lualatex -output-directory=build/small docs/origamizer-small-epsilon.tex
 | [Rigid](../lean/Origamizer/Rigid.lean) | 閉集合による有限被覆と各部分の合同性から距離非増大性を導く。corners は頂点での一致を凸包全体に拡張する |
 | [Certificate](../lean/Origamizer/Certificate.lean) | check_witness は同じ紙と写像について面積上界、与えた断面の非交差、面全体の一致、目標と内部の被覆、余剰紙の位置、同期した経路の距離を同時に導く |
 | [Exposure](../lean/Origamizer/Exposure.lean) | 各枝で手前の部分が決まると、exposed が斜辺で層を除いた後の先頭の座標を導く。copy_rigid と next_branch はその合同性と次の枝での一致を示す。lift_at は段数と幅の関係、紙上の高さの範囲と枝の順方向の式から LiftAt を作る |
+| [Arms](../lean/Origamizer/Arms.lean)、[Cells](../lean/Origamizer/Cells.lean)、[Visit](../lean/Origamizer/Visit.lean) | 各格子点の前後を長さの比が3対4対5の線分などでつなぎ、中心を通る幅 $6w$ の水平区間と単射性を証明する |
+| [Tour](../lean/Origamizer/Tour.lean)、[Base](../lean/Origamizer/Base.lean)、[Landing](../lean/Origamizer/Landing.lean) | Track.build はハミルトン路から下部の単射な経路を作る。各縦面の合同な原像と、櫛の歯を避ける位置の評価を導く |
+| [LowerDecision](../lean/Origamizer/LowerDecision.lean) | lower_decision と lower_decode は下部の長方形群について判定する。SpatialGap は上部も含むモデルに面積の差を適用する |
+| [Tiles](../lean/Origamizer/Tiles.lean)、[Widen](../lean/Origamizer/Widen.lean)、[Stack](../lean/Origamizer/Stack.lean) | 半減の5領域を接合し、任意段の合成と元の紙からの順方向の式を結び付ける |
+| [Tower](../lean/Origamizer/Tower.lean)、[Reach](../lean/Origamizer/Reach.lean) | 下部と上部の区分等長写像をつなぎ、幅の端を含む上部の点に対して紙の内部に原像を取る |
+| [Ribbon](../lean/Origamizer/Ribbon.lean)、[Spur](../lean/Origamizer/Spur.lean)、[Elbow](../lean/Origamizer/Elbow.lean) | 枝の往復による幅方向の反転を含めて直線区間、枝、入口の写像を合成する |
+| [Plan](../lean/Origamizer/Plan.lean)、[Geometric](../lean/Origamizer/Geometric.lean) | Plan.build で五角形全体の写像を作る。Built.cover はコンパクト性と連続性から境界を含む被覆を導く |
+| [Contour](../lean/Origamizer/Contour.lean)、[Simple](../lean/Origamizer/Simple.lean)、[Rim](../lean/Origamizer/Rim.lean)、[Jordan](../lean/Origamizer/Jordan.lean) | 歯と斜辺を含む閉曲線を定義し、loop_simple で始点と終点を除く自己交差を排除する |
+| [Incidence](../lean/Origamizer/Incidence.lean)、[Inside](../lean/Origamizer/Inside.lean)、[Interior](../lean/Origamizer/Interior.lean) | component と inside_eq は、曲線の補集合の有界な連結成分がただ一つあり、それが retained であることを示す |
+| [TargetWalk](../lean/Origamizer/TargetWalk.lean) | Trace.waves が目標側の往復を与える。Plan.construct と relative_decision は単純閉曲線とその内部を使う。Plan.boundary_gap は2種類の実行可能集合の間にある集合にも適用できる |
 
 ## 主原稿と Lean の間に残る仮定
 
 投影問題の実行可能解は長い縦面の中心線しか保持しない。上の帯を全ての枝につなぐ操作も、厚さゼロの立体の層順も投影の定義には含まれない。したがって投影の実行可能解を入力面を覆う折り状態として使うことはできない。
 
-check_witness は接続列 links や目標の内部に当たる集合 T を引数に取る。定理だけでは、列挙した接続が実際の折り写像の全接触を尽くすことも、T が実際の内部であることも保証しない。spatial_transfer の requirements と construct を埋めるには、主原稿の議論のうち以下を Lean に移す必要がある。
+主原稿第8節の check_witness の後に、上記の写像と紙側の有効境界を形式化した。Ribbon.boundarySheets では層順を要求していない。主原稿の問題との対応には以下の証明が残る。
 
-1. 面分割付きの目標、領域ごとの等長写像と層順、seamless、watertight、許される余剰紙の範囲を定義する。座標の正規化を含めて実際の折り状態と対応付け、実行可能集合が空でないことを示す。
-2. 任意の指定始点の路から五角形全体の折り写像を作り、RigidCover を構成する。頂点を含む[球面上の各方向](https://erikdemaine.org/papers/PaperReachability_CCCG2004/paper.pdf#page=3)を断面に対応付け、各断面について実際の層順から Layers.Section を作る。
-3. 異なる枝と下部の重なりも含めて全入力面の最外層を確認する。実際の境界を Waves に分解し、櫛形の開領域と単純閉曲線の内部を同一視する。共有辺を含む目標の内部の各点に LiftAt の4種類の原像のいずれかを与え、紙全体の像が envelope 内にあることを示す。
+1. 全入力に対して、四角形分割した目標を行順に生成し、Plan の長さと本数、RowPanels、被覆範囲、内在的内部の稠密性、指定境界の Trace を導く。グラフに必要な前処理も含める。
+2. 頂点を含む[球面上の各方向](https://erikdemaine.org/papers/PaperReachability_CCCG2004/paper.pdf#page=3)を断面に対応付ける。実際の層順から各断面の Layers.Section を構成し、接続列が全接触を尽くすことと非貫通性を示す。異なる枝と下部の重なりを含めて、全入力面に対し最外層の合同な一枚の紙片を特定する。
+3. 原論文の実行可能性を定義し、上記の構成が全条件を満たすことを示す。逆向きには、任意の実行可能解について、座標の正規化を経て下部の面積下界に必要な条件を取り出す。
 4. 強 NP 困難性を計算量理論の定理として Lean で述べるには、[格子閉路の NP 完全性](https://doi.org/10.1137/0211056)、入力符号化、帰着の実行時間、近似アルゴリズムの計算時間も扱う必要がある。数値上界だけで実行時間を保証することはできない。
 
 ## Python との対応
