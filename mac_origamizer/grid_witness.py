@@ -44,6 +44,35 @@ def check_walls(mesh):
         )
 
 
+def _interior_lift(
+    face, target, pre, forward, boundary, gaps, W, D, H, U, m, full, top
+):
+    """Check all of a convex face except for the actual target boundary.
+
+    After the last halving, x and 2w-x map to the same strip coordinate.
+    If a visible copy touches u=0, use its *whole* reflected copy for
+    interior coverage. Never reflect just one vertex of a polygon.
+    """
+    if min(v for _, v in pre) >= top - 8 and min(u for u, _ in pre) == 0:
+        assert all(0 <= u <= 16 for u, _ in pre)
+        pre = [(32 - u, v) for u, v in pre]
+        assert all(forward(*uv) == pt for uv, pt in zip(pre, target))
+    for u, v in pre:
+        assert 0 <= u < W + D and 0 <= v < full
+        assert v < H + U + m * (W - u)
+    # On a convex quadrilateral a nonconstant affine inequality is
+    # tight only on a supporting edge or at a single vertex.
+    for coord in zip(*pre):
+        zeros = {i for i, x in zip(face, coord) if x == 0}
+        assert zeros <= boundary.keys()
+        if len(zeros) > 1:
+            assert len(zeros) == 2
+            assert any({i, j} == zeros and boundary[i] == j for i, j in perimeter(face))
+    x, y = zip(*pre)
+    if min(y) <= H:
+        assert all(max(x) < left or right < min(x) for left, right in gaps)
+
+
 def yes_audit(sites, mesh):
     """Independent exact check of the exposed lifts. All lengths are in d.
     Find one witness by search, used ONLY by tests on small YES examples.
@@ -313,10 +342,7 @@ def yes_audit(sites, mesh):
         centre = [F(sum(t), 4) for t in zip(*pre)]
         assert forward(*centre) == tuple(F(sum(t), 4) for t in zip(*P))
         x, y = zip(*pre)
-        if min(y) <= H:
-            # Entire convex paper lift misses every closed slit, even
-            # where it meets z=H. This is stronger than vertex sampling.
-            assert all(max(x) < left or right < min(x) for left, right in gaps)
+        _interior_lift(face, P, pre, forward, succ, gaps, W, D, H, U, m, full, top)
         polygon_list.append((pre, min(x), max(x), min(y), max(y)))
 
     # Exact separating-axis test, allowing shared edges and endpoints.

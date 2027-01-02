@@ -2,6 +2,8 @@ import Origamizer.Encoding
 import Origamizer.Patches
 import Origamizer.Boundary
 import Origamizer.Relative
+import Origamizer.Certificate
+import Origamizer.Exposure
 
 /-! Main entry points. These statements use the actual power-of-two
 rounding rule. See docs/origamizer-grid.md for the scope of the models. -/

@@ -75,3 +75,27 @@ def test_comb_example(capsys):
     ]:
         with pytest.raises(ValueError):
             make_instance(SQUARE, **kw)
+
+
+def test_coverage_uses_a_whole_opposite_layer_and_rejects_internal_rim():
+    from mac_origamizer.grid_witness import _interior_lift
+
+    face = [0, 1, 2, 3]
+    pre = [(0, 210), (2, 210), (2, 215), (0, 215)]
+    target = [(x, 0, y) for x, y in pre]
+    seen = []
+
+    def forward(u, v):
+        seen.append((u, v))
+        return 32 - u, 0, v
+
+    def check(top, boundary):
+        _interior_lift(
+            face, target, pre, forward, boundary, [], 80, 10, 100, 200, 1, 250, top
+        )
+
+    check(200, {})
+    assert seen == [(32, 210), (30, 210), (30, 215), (32, 215)]
+    with pytest.raises(AssertionError):
+        check(230, {0: 1, 3: 2})
+    check(230, {0: 1, 3: 0})

@@ -1,18 +1,22 @@
 # 格子閉路から紙の面積判定への帰着
 
-[検証報告の LaTeX 原稿](origamizer-grid.tex)は、立体を水平に投影して得られる条件と、[Demaine・Tachi（2017）第2節](https://erikdemaine.org/papers/Origamizer_SoCG2017/paper.pdf#page=4)の折り状態の条件を分けて扱う。Lean では**投影問題の両方向の帰着**と、**立体の折り問題に移すための条件付き定理**を証明した。一般の Origamizer の強 NP 困難性と FPTAS 不存在の形式証明は未完成である。
+[主原稿](origamizer-hardness.tex)は、[Demaine・Tachi（2017）第2節](https://erikdemaine.org/papers/Origamizer_SoCG2017/paper.pdf#page=4)に沿って、面分割を指定した境界付き円板の静的な折り状態を扱う。第2節で閉路の解に依存しない目標を作り、否定例に対する面積下界を導く。第3〜6節で肯定例の折り写像、層順と有効境界を構成し、第7節で直径に対する許容誤差、強 NP 困難性と FPTAS に関する結論を述べる。閉多面体だけの問題、最短辺に対して誤差が小さい問題、平らな紙からの連続運動を要求する問題には適用していない。
+
+Lean では**投影問題の両方向の帰着**と、**立体の折りに関する条件付き定理**を証明した。主原稿の定理全体の形式証明は未完成である。以前の[投影の報告](origamizer-grid.tex)と[誤差の補足](origamizer-small-epsilon.tex)には、それぞれの段階で使った仮定を残している。
 
 ## 再現
 
 リポジトリのルートで実行する。Python は3.10以上の標準ライブラリ、Lean は elan と Mathlib 4.28.0 を使う。初回は Lean の依存関係の取得が必要になる。
 
 ~~~bash
-mkdir -p build/grid
+mkdir -p build/grid build/yes
 python3 -m mac_origamizer.origamizer_grid --example > build/grid/example.json
 python3 -m scripts.verify_grid > build/grid/audit.json
 python3 -m pytest -q tests/test_origamizer_grid.py
 (cd lean && lake exe cache get)
 python3 -m scripts.verify_grid_lean
+lualatex -output-directory=build/yes docs/origamizer-hardness.tex
+lualatex -output-directory=build/yes docs/origamizer-hardness.tex
 lualatex -output-directory=build/grid docs/origamizer-grid.tex
 lualatex -output-directory=build/grid docs/origamizer-grid.tex
 ~~~
@@ -76,16 +80,22 @@ lualatex -output-directory=build/small docs/origamizer-small-epsilon.tex
 | [Sync](../lean/Origamizer/Sync.lean) | 下降、底辺、上昇、高い弧を連結した経路を Wave と定義し、loop_bound は同数の Wave に分解済みの閉路二本の対応を評価する |
 | [Obstruction](../lean/Origamizer/Obstruction.lean) | LowerFaces.crossing、tolerance_floor と small_error_excludes_budget が整数行の間を横切る点の存在、誤差の下界、下限値と予算の分離を証明する |
 | [Relative](../lean/Origamizer/Relative.lean) | relative_grid は任意の高さ倍率での直径比と投影問題の判定をまとめる。ratio_floor_of_opt は実行可能な紙の族が空でなく、各紙が LowerFaces と Near を満たせば成立する。comb_estimates は原像の位置と境界の経路分解などを仮定する |
+| [Creases](../lean/Origamizer/Creases.lean) | 幅を半減する5本と枝の3本の接続を分類し、新たな折り線と進入時の幅端が線分を共有しないことを示す |
+| [Fiber](../lean/Origamizer/Fiber.lean) と [Lift](../lean/Origamizer/Lift.lean) | 全半減段の合成の逆像を列挙し、幅端で原像が一致する順位の組を特定する。back_lift は幅座標が0でも紙の内部に原像を与える |
+| [Links](../lean/Origamizer/Links.lean) と [Order](../lean/Origamizer/Order.lean) | 接続先の元の紙の座標と読み順を Record で与え、Section.circular で断面の円周上に交互に現れる接続対を排除する |
+| [Rigid](../lean/Origamizer/Rigid.lean) | 閉集合による有限被覆と各部分の合同性から距離非増大性を導く。corners は頂点での一致を凸包全体に拡張する |
+| [Certificate](../lean/Origamizer/Certificate.lean) | check_witness は同じ紙と写像について面積上界、与えた断面の非交差、面全体の一致、目標と内部の被覆、余剰紙の位置、同期した経路の距離を同時に導く |
+| [Exposure](../lean/Origamizer/Exposure.lean) | 各枝で手前の部分が決まると、exposed が斜辺で層を除いた後の先頭の座標を導く。copy_rigid と next_branch はその合同性と次の枝での一致を示す。lift_at は段数と幅の関係、紙上の高さの範囲と枝の順方向の式から LiftAt を作る |
 
-## 元の折り問題について残る仮定
+## 主原稿と Lean の間に残る仮定
 
 投影問題の実行可能解は長い縦面の中心線しか保持しない。上の帯を全ての枝につなぐ操作も、厚さゼロの立体の層順も投影の定義には含まれない。したがって投影の実行可能解を入力面を覆う折り状態として使うことはできない。
 
-spatial_transfer の requirements は追加の幾何条件を指定する引数である。元の問題に適用する場合、少なくとも以下の作業が残る。
+check_witness は接続列 links や目標の内部に当たる集合 T を引数に取る。定理だけでは、列挙した接続が実際の折り写像の全接触を尽くすことも、T が実際の内部であることも保証しない。spatial_transfer の requirements と construct を埋めるには、主原稿の議論のうち以下を Lean に移す必要がある。
 
 1. 面分割付きの目標、領域ごとの等長写像と層順、seamless、watertight、許される余剰紙の範囲を定義する。座標の正規化を含めて実際の折り状態と対応付け、実行可能集合が空でないことを示す。
-2. 指定始点の路から五角形全体の折り状態を作る。全ての断面が packet の仮定を満たすことと、頂点での球面上の非交差条件を示す。[平坦折りの定理1](https://erikdemaine.org/papers/FlatFolder_OSME2024/paper.pdf#page=7)の対象は平坦折りである。[球面による定義](https://erikdemaine.org/papers/PaperReachability_CCCG2004/paper.pdf#page=3)との対応が必要になる。
-3. 異なる枝と下部の重なりも含めて全入力面の最外層を確認する。実際の境界を Waves に分解し、櫛形の開領域と単純閉曲線の内部を同一視する。共有辺を含む内部の原像が Lifts を満たし、紙全体の像が envelope 内にあることを示す。ここまでを合わせて construct 引数を与える。
+2. 任意の指定始点の路から五角形全体の折り写像を作り、RigidCover を構成する。頂点を含む[球面上の各方向](https://erikdemaine.org/papers/PaperReachability_CCCG2004/paper.pdf#page=3)を断面に対応付け、各断面について実際の層順から Layers.Section を作る。
+3. 異なる枝と下部の重なりも含めて全入力面の最外層を確認する。実際の境界を Waves に分解し、櫛形の開領域と単純閉曲線の内部を同一視する。共有辺を含む目標の内部の各点に LiftAt の4種類の原像のいずれかを与え、紙全体の像が envelope 内にあることを示す。
 4. 強 NP 困難性を計算量理論の定理として Lean で述べるには、[格子閉路の NP 完全性](https://doi.org/10.1137/0211056)、入力符号化、帰着の実行時間、近似アルゴリズムの計算時間も扱う必要がある。数値上界だけで実行時間を保証することはできない。
 
 ## Python との対応
@@ -98,6 +108,6 @@ printf '%s\n' '[[0,0],[1,0],[1,1],[0,1]]' | python3 -m mac_origamizer.origamizer
 
 出力の vertices と faces は拡大済みの整数座標と0始まりの四角形の頂点番号である。長さの倍率は scale で、epsilon は拡大後の許容誤差である。B、gap_YES、gap_NO は面積の倍率を掛けた閾値 $B,B_-,B_+$ を表し、入力の可否の判定結果ではない。生成器は閉路を探索しない。非連結または最小次数が2未満なら固定 NO 例に置き換える。
 
-[再現検査](../scripts/verify_grid.py)では4×4の対象382例で閉路あり196例、なし186例を得た。平行移動を除く284種類の目標のうち、YES 131例の21,911面に対し合同性、原像の内部の非重複、四頂点と平均点の写像を検査した。Python の出力と Lean の定義の一致を全入力にわたって証明するものではない。
+[再現検査](../scripts/verify_grid.py)では4×4の対象382例で閉路あり196例、なし186例を得た。平行移動を除く284種類の目標のうち、YES 131例の21,911面に対し合同性、原像の内部の非重複、四頂点と平均点の写像を検査した。さらに、上部の原像が紙の左端に触れるときは、面全体を反対の層に移して再度写像を照合した。紙の外周に残る点は目標の実際の境界上にあることを調べ、内部辺を境界と取り違える例をテストに加えた。Python の出力と Lean の定義の一致を全入力にわたって証明するものではない。
 
 [櫛形の検査](../mac_origamizer/grid_witness.py)では、目標の有向境界と紙上の境界を別々にたどり、高さの往復数を照合した。全284種類について RowPanels の座標条件を確認した。4種類の入力で倍率を1、面数の7乗、2の面数乗、10の30乗、10の100乗とした20例では、全頂点対から直径の二乗を求め、全辺から最短辺長の二乗を求めた。出力の stretch_checks に各例の値を記録する。幾何の検査には Python の assert を使うため、最適化オプション -O を外して実行する。
