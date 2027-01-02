@@ -95,6 +95,29 @@ python3 -m scripts.verify_exact --export-dir build/exact
 
 2行目では NumPy と SciPy を使い、Bunny の切断後の形状を検査して平面図を出力します。
 
+### 折り線図を作らずに必要な面積を調べる
+
+任意の凸多角形の紙を対象に、指定した切断と許容誤差で表面積を達成できるか調べます。面積の下界と、予算に対する判定も JSON で返します。判定に必要な根拠が足りない場合は `UNKNOWN` を返します。
+
+```bash
+python3 -m mac_origamizer.origamizer_value samples/corner-value.json --budget 3.63617
+python3 -m scripts.verify_value --epsilon 1/10000 --budget 0.05659
+```
+
+2行目は同梱の Bunny を検査します。[入力形式と検証手順](docs/origamizer-value.md)と[面積下界と出力長の証明](docs/origamizer-value.tex)を参照してください。
+
+### 格子閉路からの帰着と Lean 4 による検証
+
+格子グラフから四角形の目標曲面を生成し、4×4格子の有限例を検査できます。Lean では水平投影問題への帰着の両方向と、立体の折り状態に対する面積下界を証明しました。一般の Origamizer に対する強 NP 困難性の証明には、YES 側の局所的な折りを紙全体で両立させる証明が残ります。
+
+```bash
+python3 -m scripts.verify_grid
+python3 -m scripts.verify_grid_lean
+python3 -m mac_origamizer.origamizer_grid --example --ratio 1e-30 --audit-yes
+```
+
+3行目は3×2格子から目標を生成し、許容誤差の直径に対する比を指定値未満にします。閉路と櫛形の有効境界も検査します。この目標では、面積予算を満たすには格子間隔の半分以上の許容誤差が必要です。[再現手順と Lean の証明範囲](docs/origamizer-grid.md)、[水平投影への帰着](docs/origamizer-grid.tex)、[直径比の上界と最短辺に対する下界](docs/origamizer-small-epsilon.tex)を参照してください。
+
 ## 舘知宏氏の Origamizer の再現状況
 
 同梱の `samples/bunny-tachi.html` をブラウザで開くと、オフラインで入力モデルと平面図を見比べられます。ウサギの面をクリックすると、対応する三角形が平面図で拡大されます。SVG と FOLD もページから保存できます。

@@ -1,0 +1,167 @@
+\documentclass[10pt,a4paper]{ltjsarticle}
+\usepackage[margin=22mm]{geometry}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,tikz}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{thm}{定理}
+\newtheorem{lem}[thm]{補題}
+\renewcommand{\proofname}{証明}
+\renewcommand{\refname}{参考文献}
+\newcommand{\R}{\mathbb R}
+\newcommand{\HH}{\mathsf{HC}}
+\newcommand{\PP}{\mathsf{HP}}
+\newcommand{\proj}{A_{\mathrm{proj}}}
+\newcommand{\dt}{A_{\mathrm{DT}}}
+\setlength{\parskip}{3pt}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\Large\bfseries 格子ハミルトン閉路と Origamizer の面積判定}\\[4pt]
+{\large 水平投影への帰着と立体折りへの移行条件}\\[4pt]
+Lean 4 形式化の検証報告
+\end{center}
+
+\section{二つの面積判定問題}
+
+Demaine と Tachi \cite[第2節]{dt}の条件を満たす凸多角形の紙の面積の下限を $\dt$ とする．目標は面分割を指定した多面体的円板で，折り状態では各面の表側を折り目のない一枚で最外層から覆う．本稿は，提案された帰着のうち，立体の折り状態を水平面に投影したときに必要となる条件を取り出す．投影条件については，閾値を挟む両方向を Lean で証明した．元の問題に結論を移すための仮定は第4節で述べる．
+
+\subsection{格子グラフの正規化}
+
+入力は有限個の整数格子点の誘導グラフ $G$ で，距離1の点対を辺とする．連結で最小次数が2以上の場合に限ってよい．それ以外は，一頂点だけを共有する二つの対角位置の単位正方形からなる固定例に移す．共有点は関節点なので全頂点を一度ずつ巡る閉路は存在しない．最左列の最下点を $s=(0,0)$ に平行移動する．点 $p=(-1,1)$ を追加して $S$ とし，$t=(0,1)$，$n=|S|$，$A=(-1/2,0)$ とおく．
+
+$\HH(G)$ をハミルトン閉路の存在，$\PP(S)$ を $s$ から出る単位辺ハミルトン路の存在とする．$s$ の二つの隣接点の一方が $t$ であり，$p$ の隣接点は $t$ だけである．閉路を $s$ で始まり $t$ から $s$ に戻る向きに取り，最後の辺を $tp$ に置き換える．逆に $s$ からの路は必ず $p$ で終わり，最後の辺を $ts$ に戻せる．従って $\HH(G)\iff\PP(S)$ である．
+
+\subsection{投影で保持する条件}
+
+$N=2^{\lceil\log_2 n\rceil}$，$W=16384N^2$，$U=4Wn$，$M=100(n+1)(U+20W)$，$H=4096WM$ とする．紙上の座標を $(u,v)$ とし，基準長方形を $R=[0,W]\times[0,H]$ とおく．コンパクトな凸集合 $P\subset\R^2$ と写像 $f:P\to\R^2$ が以下を満たすとき，投影問題の実行可能解と呼ぶ．
+
+\begin{enumerate}
+\item $R\subset P$ であり，$R$ 上では $f(u,v)=(u-W-1/2,0)$ である．
+\item 任意の $a,b\in P$ に対し $\|f(a)-f(b)\|\le\|a-b\|$ である．
+\item 各 $q\in S$ に対し，紙内に長さ $H$ の線分があり，その全体が $q$ に写る．
+\end{enumerate}
+
+$\proj$ をこの問題の面積の下限とする．例えば $A$ から全点を任意の順に結ぶ折れ線を弧長でたどり，$R$ の右側にその長さの長方形を足せば実行可能である．投影条件だけでは紙の裏側の重なり方や有効境界を指定しない．
+
+\begin{thm}\label{thm:gap}
+$B_-=H(W+n-2/5)$，$B=H(W+n-3/10)$，$B_+=H(W+n-1/5)$ とすると，
+\begin{equation}\label{eq:gap}
+\HH(G)\Longrightarrow \proj\le B_-,
+\qquad \neg\HH(G)\Longrightarrow \proj\ge B_+ .
+\end{equation}
+特に $\HH(G)\iff\proj\le B$ である．
+\end{thm}
+
+この定理の二つの向きには異なる意味がある．立体の折り上がりからは，基準面と各縦面の情報だけで投影を得られる．従って投影の面積下界は立体に引き継がれる．一方，投影の実行可能解は目標の上部を覆う紙を指定しない．このため，投影問題の面積上界を立体に適用するには別の構成が必要である．
+
+\newpage
+\section{横断線から訪問順を復元して面積を評価する}
+
+\begin{proof}[定理\ref{thm:gap}の証明]
+閉路があれば，$A$ から $s$ へ進み，続けて $\PP(S)$ の路をたどる．長さは $n-1/2$ である．紙を $[0,W+n-1/2]\times[0,H]$ とし，$u\ge W$ では $u-W$ を弧長とする折れ線上の点に写す．水平座標の差の絶対値は像の直線距離以上なので，三条件が成り立つ．この紙の面積は $B_-$ 未満である．
+
+逆に閉路がなく，$|P|\le B_+$ と仮定する．$\Delta=|P|-WH<nH$ である．$P$ が $R$ の一辺の支持直線を距離 $a>0$ だけ超える点を含むとき，その点と辺の張る三角形が紙内にある．辺長を $b$ とすれば，底辺から高さ $a/2$ までの断面長は $b/2$ 以上である．この部分だけで $\Delta\ge ab/4$ を得る．従って
+\begin{equation}\label{eq:frame}
+P\subset [-4n,W+4n]\times[-4nH/W,H+4nH/W].
+\end{equation}
+Lean では $P\setminus R$ の二次元 Lebesgue 測度を切片の測度で評価した．三角形全体を使うと係数4を2にできるが，式\eqref{eq:frame}で十分である．
+
+$\delta=H/(100n)$ とおく．定数の選択から $4nH/W<\delta/2$，$W+8n<\delta/2$ である．長さ $H$ の各線分の水平変位は $\delta/2$ より小さい．鉛直変位の絶対値は $H-\delta/2$ より大きい．式\eqref{eq:frame}により，どの線分も $\delta<v<H-\delta$ の全ての水平線と交わる．
+
+高さ $v$ を固定する．各交点の横座標を $u_q$ とする．基準長方形の像は $S$ と交わらない．$u_q<0$ なら $(0,v)$ からの紙上の距離は $4n$ 未満で，像の距離は少なくとも $W-1/2$ となり矛盾する．従って $u_q>W$ である．交点を横座標順に並べた列を $q_1,\ldots,q_n$ とすれば
+\begin{equation}\label{eq:tour}
+u_{q_n}-W\ge \|A-q_1\|+\sum_{i=1}^{n-1}\|q_i-q_{i+1}\|.
+\end{equation}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\fill[blue!6] (0,0) rectangle (5,2.45);
+\fill[teal!12] (5,.35) rectangle (10,2.1);
+\draw[thick] (0,0) rectangle (5,2.45);
+\draw[dashed] (0,.35)--(10.4,.35) (0,2.1)--(10.4,2.1);
+\draw[thick,teal!70!black] (5.7,.1)--(6.07,2.38) (7.05,.15)--(6.84,2.38) (8.6,.08)--(8.4,2.42) (10.18,.1)--(10.62,2.4);
+\draw[->] (0,1.25)--(11.45,1.25) node[right] {$u$};
+\foreach \x/\l in {5/A,5.887/q_1,6.946/q_2,8.5/q_3,10.4/q_n}{
+\fill (\x,1.25) circle (1.5pt) node[above right] {$\l$};}
+\node at (9.5,1.5) {$\dots$};
+\node at (2.15,1.65) {$R$};
+\node[left] at (0,.35) {$\delta$}; \node[left] at (0,2.1) {$H-\delta$};
+\node[left] at (0,1.25) {$v$}; \node[below] at (5,0) {$W$};
+\end{tikzpicture}
+
+{\small 紙上の一断面．交点に付した記号は水平投影先を表す．}
+\end{center}
+
+最初の距離は $1/2$ 以上で，$q_1\ne s$ なら $\sqrt5/2$ 以上である．後続の距離は1以上で，非隣接なら $\sqrt2$ 以上である．$\PP(S)$ が偽なので，式\eqref{eq:tour}の右辺は $n-1/2+2/5=n-1/10$ 以上となる．凸性により $R$ の右にそれだけの幅がある．従って $\Delta\ge(H-2\delta)(n-1/10)>H(n-1/5)$ となり矛盾する．各実行可能面積が $B_+$ を超えることから，下限について式\eqref{eq:gap}を得る．
+\end{proof}
+
+\newpage
+\section{立体の折り状態から取り出せる情報}
+
+\begin{lem}\label{lem:project}
+基準面を紙上で $R$ に正規化する．空間への距離非増大写像 $F$ は $R$ 上で $F(u,v)=(u-W-1/2,0,v)$ とする．各 $q\in S$ に対し，距離 $H$ の紙上の二点が $(q,0),(q,H)$ に写るなら，$F$ の水平投影は投影問題の実行可能解を与える．
+\end{lem}
+\begin{proof}
+二点を結ぶ紙上の線分で，下端からの比率が $\lambda$ の点を取る．像の両端からの距離はそれぞれ $\lambda H$，$(1-\lambda)H$ 以下である．両端間の距離が $H$ なので像は $(q,\lambda H)$ に一致する．水平投影によって距離は増加しない．
+\end{proof}
+
+提案された入力には，基準面のほかに，各 $q$ を中心とする幅 $2d$，高さ $H$ の未分割長方形がある．ただし $w=1/(4096N)$，$d=w/16$ である．これらの面がそれぞれ一枚の紙片で覆われれば，中心縦線の両端が補題\ref{lem:project}の二点になる．この補題と定理\ref{thm:gap}で，立体の問題の否定側に必要な面積評価が得られる．
+
+\subsection{提案された五角形と幅の縮小}
+
+$D=n-1/2+16nw$ とし，上部に用いる長さを $m$ とする．候補の紙を
+\begin{equation}\label{eq:paper}
+P_m=\{(u,v)\in [0,W+D]\times[0,H+m]\mid v\le H+U+W(W-u)\}
+\end{equation}
+とする．$m\le M$ なら $|P_m|\le(W+D)(H+M)<B_-$ となる．$U-WD>2$ であり，右端にも長い面を置く余裕がある．$M<W^2/2$ かつ $2w<W/2$ なので，左端から幅 $2w$ の部分は上端まで残る．
+
+半減を $j$ 回終えたときの層の元の横座標を表側から列挙する．ここでは出力幅を引数 $a$ に取り，$S_0(a,x)=[x]$ とする．左半分の後に反転した右半分を置く操作は
+\begin{equation}\label{eq:layers}
+S_{j+1}(a,x)=S_j(2a,x)\mathbin{+\!\!+}\operatorname{rev} S_j(2a,2a-x)
+\end{equation}
+である．先頭は帰納的に常に $x$ である．従って式\eqref{eq:layers}の右辺の末尾は $2a-x$ である．$a=w$ で $0\le x\le w$ なら両方とも $[0,2w]$ にある．式\eqref{eq:paper}の斜辺で他の層を削っても，先頭と末尾は変わらない．最終段の二つの層を区別するには半減を一回以上行う必要がある．
+
+\subsection{局所的な層順}
+
+断面の円周を一点で切り，接続対の端点を線形順序で表す．端点 $a<c<b<d$ をもつ二対 $(a,b),(c,d)$ を禁じる．既存の対は各束の内部にとどまり，新たな対は別々の束の間を逆順で結ぶものとする．同じ束がこの二つの役割を同時にもたず，束の間の接続が非交互なマッチングならば，展開後も非交互である．
+
+実際，同じ束対に属する二対は逆順により入れ子になる．異なる束対の交互性は元の束対の交互性を意味する．片方が束内なら，その内部に別の束の端点は入らない．同じ束内の二対には仮定を用いる．順の反転と部分列への制限もこの性質を保存する．この局所命題が適用できるかは，各断面での接続の取り方による．
+
+\subsection{枝の可視領域}
+
+枝の接続部で長さを $d$ 単位に取り，帯の中心を $(8,8)$ とする．縦の往復を挟む四つの領域を進入，下り，上り，退出の順に重ねる．進入の像は $0\le y\le16$ で $x+y\le16$ の部分を覆う．横帯 $3\le y\le5$ のうち $x\le16$ かつ $x+y>16$ では上りが見える．境界は $(13,3)$ と $(11,5)$ を結ぶ線分である．この結果は各領域の写像から実数座標で証明した．他の枝がここに入り込まないことは別途必要である．
+
+\newpage
+\section{近似値による判定と証明の範囲}
+
+\subsection{精度と入力の大きさ}
+
+$\rho=1/(100(W+n))$ とおくと，$(1+\rho)B_-<B$ かつ $(1+\rho)B<B_+$ である．式\eqref{eq:gap}から，$\proj/(1+\rho)\le v\le(1+\rho)\proj$ を満たす出力に対し $\HH(G)\iff v<B$ が従う．下限が達成されるとの仮定を使わない．Lean ではさらに $1/\rho\le6553700n^2$ を証明した．
+
+格子閉路問題の NP 完全性\cite[定理2.1]{itai}を用いると，投影問題には次の計算量上の帰結がある．連結な格子グラフの正規化後の座標の絶対値は $n$ 未満である．$N<2n$ なので $W=O(n^2)$，$H=O(n^6)$，$B=O(n^8)$ である．投影問題では長さを10倍，面積を100倍するだけで整数化できる．この入力を列挙するのは多項式時間であり，投影問題の判定は強 NP 困難である．同じ評価から $\mathrm{P}\ne\mathrm{NP}$ の下で投影問題の値に対する FPTAS は存在しない．ここで既存の NP 完全性定理と計算モデルの議論は紙上の推論である．
+
+\subsection{元の問題への移行}
+
+立体の問題に対しては，目標を生成する処理と，その目標を折れると示す処理を分ける．前者は閉路を探索せず，長方形と台形を列挙する．後者には，路から得た下部の折れ線と上部の帯を，式\eqref{eq:paper}の同一の紙の上で両立させる必要がある．
+
+\begin{thm}[条件付き移行]\label{thm:transfer}
+補題\ref{lem:project}の条件を課し，さらに所与の追加条件を満たす折り状態の紙の集合を $\mathcal F$ とする．$\mathcal F$ が空でなく，$\PP(S)$ が真ならばある $m\le M$ に対して $P_m\in\mathcal F$ と仮定する．このとき式\eqref{eq:gap}は $\proj$ を $\inf_{P\in\mathcal F}|P|$ に替えても成り立つ．面積 $B$ 以下の紙の存在判定も $\HH(G)$ と同値であり，同じ近似精度で判別できる．
+\end{thm}
+\begin{proof}
+肯定側は $|P_m|<B_-$ から，否定側は補題\ref{lem:project}と定理\ref{thm:gap}から従う．
+\end{proof}
+
+Lean の \texttt{spatial\_transfer} は定理\ref{thm:transfer}の追加条件を引数に取る．2017年の問題については，各局所写像の貼り合わせが全ての交差と頂点で層順を保つこと，最外層が全入力面を覆うこと，内部点の被覆と有効境界および余分な紙の条件を同時に満たすことが残る．平坦折りに関する面単位の判定\cite[定理1]{adk}は立体の曲がりを直接には扱わない．球面上の非交差条件\cite[第2.5節]{sphere}と断面の接続順との対応も形式化が必要である．
+
+\subsection{有限例との照合}
+
+$4\times4$ 格子の連結で最小次数が2以上の382例のうち，閉路あり196例，なし186例であった．平行移動を除く284種類の目標を検査した．このうち肯定側131例の21,911面で，紙上の合同性，原像の内部の非重複，四頂点とその平均点の順方向写像を検査した．これらは一般の折り状態の存在を保証しない．
+
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{0pt}
+\bibitem{itai} A. Itai, C. H. Papadimitriou and J. L. Szwarcfiter. \href{https://doi.org/10.1137/0211056}{Hamilton Paths in Grid Graphs}. SIAM J. Comput. 11, 676--686, 1982.
+\bibitem{dt} E. D. Demaine and T. Tachi. \href{https://doi.org/10.4230/LIPIcs.SoCG.2017.34}{Origamizer: A Practical Algorithm for Folding Any Polyhedron}. SoCG, 2017.
+\bibitem{adk} H. A. Akitaya, E. D. Demaine and J. S. Ku. \href{https://erikdemaine.org/papers/FlatFolder_OSME2024/paper.pdf}{Computing Flat-Folded States}. 2024.
+\bibitem{sphere} E. D. Demaine, S. L. Devadoss, J. S. B. Mitchell and J. O'Rourke. \href{https://erikdemaine.org/papers/PaperReachability_CCCG2004/paper.pdf}{Continuous Foldability of Polygonal Paper}. CCCG, 2004.
+\end{thebibliography}
+\end{document}
