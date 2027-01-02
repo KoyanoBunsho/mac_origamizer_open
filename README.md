@@ -84,6 +84,17 @@ open cube_sheet.svg
 
 特定のヒンジにひだを入れるには、`--single-sheet` と併せて `--pleat U-V:WIDTH` で辺と幅を指定します。幅の単位は入力メッシュの座標と同じです。
 
+## 2017年の Origamizer に関連する厳密解法
+
+`--sheet-method exact` は入力の円板が直接凸多角形に展開できたとき、表面積と等しい最小面積の紙を返します。直線 brook の分割と固定領域の bank 被覆は Python API から個別に使えます。[適用条件、検証結果、Bunny の円弧分割の実験](docs/exact.md)と[面片数の下界の証明](docs/output-size.tex)を参照してください。
+
+```bash
+python3 -m mac_origamizer.cli samples/direct-strip.obj --sheet-method exact --paper rectangle -o direct-strip.svg --fold direct-strip.fold
+python3 -m scripts.verify_exact --export-dir build/exact
+```
+
+2行目では NumPy と SciPy を使い、Bunny の切断後の形状を検査して平面図を出力します。
+
 ## 舘知宏氏の Origamizer の再現状況
 
 同梱の `samples/bunny-tachi.html` をブラウザで開くと、オフラインで入力モデルと平面図を見比べられます。ウサギの面をクリックすると、対応する三角形が平面図で拡大されます。SVG と FOLD もページから保存できます。

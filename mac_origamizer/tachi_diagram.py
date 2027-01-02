@@ -62,7 +62,39 @@ def _violations(sites, ids, gamma):
             yield k
 
 
-def _split(mapping, minimum=1):
+def _half_angle(pairs):
+    (a, b), (c, h) = pairs[:2]
+    return atan2(((a - b) + (c - h)).norm(), (a - c).norm() + (b - h).norm())
+
+
+def _reduce_splits(mapping, counts, adjacent, lines, rings, gamma):
+    """Try smaller equal subdivisions, holding every other edge fixed.
+
+    Arc feasibility need not be monotone. Test each count and all sides
+    in both affected fans. Each accepted move strictly lowers the total.
+    """
+    changed = True
+    while changed:
+        changed = False
+        for k, old in enumerate(lines):
+            for count in range(int(counts[k]), len(old) - 1):
+                lines[k] = _divide(mapping.cells[k], mapping.theta[k], count)
+                gamma[k] = _half_angle(lines[k])
+                trial = {i: _sites(mapping.fans[i], lines) for i in adjacent[k]}
+                if all(
+                    next(_violations(*ring, gamma), None) is None
+                    for ring in trial.values()
+                ):
+                    for i, ring in trial.items():
+                        rings[i] = ring
+                    changed = True
+                    break
+            else:
+                lines[k] = old
+                gamma[k] = _half_angle(old)
+
+
+def _split(mapping, minimum=1, *, compact=False):
     counts = np.broadcast_to(minimum, (len(mapping.cells),))
     lines = [
         _divide(cell, theta, int(count))
@@ -80,10 +112,7 @@ def _split(mapping, minimum=1):
         active = set()
         for k in refresh:
             active.update(adjacent[k])
-            (a, b), (c, h) = lines[k][:2]
-            gamma[k] = atan2(
-                ((a - b) + (c - h)).norm(), (a - c).norm() + (b - h).norm()
-            )
+            gamma[k] = _half_angle(lines[k])
         bad = set()
         for i in active:
             if (
@@ -99,6 +128,8 @@ def _split(mapping, minimum=1):
         if step == 0:
             initial = len(bad)
         if not bad:
+            if compact:
+                _reduce_splits(mapping, counts, adjacent, lines, rings, gamma)
             return lines, rings, initial
         refresh = set()
         for k in bad:
@@ -306,8 +337,8 @@ def subdivide(mapping, minimum=1):
     return vertices, walls, before
 
 
-def diagram(mapping):
-    vertices, walls, before = subdivide(mapping)
+def diagram(mapping, minimum=1):
+    vertices, walls, before = subdivide(mapping, minimum)
     paper = _Diagram(mapping.scale * 1e-8)
     mountain, valley = "tuck_mountain", "tuck_valley"
     for f in mapping.faces:

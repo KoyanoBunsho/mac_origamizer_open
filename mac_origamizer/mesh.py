@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from fractions import Fraction
 from math import isfinite
 from pathlib import Path
 from struct import iter_unpack, unpack_from
@@ -231,8 +232,10 @@ def _prepare(vertices, faces):
     return mesh
 
 
-def read_obj(path: str | Path) -> Mesh:
+def read_obj(path: str | Path, *, exact=False) -> Mesh:
+    """Preserve the original decimal coordinates for rational certificates."""
     vertices, polygons = [], []
+    coordinate = Fraction if exact else float
     for number, raw in enumerate(
         Path(path).read_text(encoding="utf-8-sig").splitlines(), 1
     ):
@@ -241,12 +244,12 @@ def read_obj(path: str | Path) -> Mesh:
             continue
         try:
             if parts[0] == "v":
-                vertices.append(Vec3(*map(float, parts[1:4])))
+                vertices.append(Vec3(*map(coordinate, parts[1:4])))
             elif parts[0] == "f":
                 ids = [int(t.split("/")[0]) for t in parts[1:]]
                 ids = [i - 1 if i >= 0 else len(vertices) + i for i in ids]
                 polygons.append((number, ids))
-        except (ValueError, TypeError) as exc:
+        except (ValueError, TypeError, ZeroDivisionError) as exc:
             raise ValueError(f"OBJ line {number}: {exc}") from exc
     faces = []
     for number, ids in polygons:

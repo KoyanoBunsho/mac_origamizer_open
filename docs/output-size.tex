@@ -1,0 +1,114 @@
+\documentclass[a4paper,11pt]{ltjsarticle}
+\usepackage[margin=23mm]{geometry}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}[theorem]{補題}
+\newtheorem{corollary}[theorem]{系}
+\renewcommand{\proofname}{証明}
+\renewcommand{\refname}{参考文献}
+\newcommand{\area}{\operatorname{area}}
+\setlength{\parskip}{3pt}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\Large\bfseries Origamizer の tuck proxy 構成における面片数の下界}
+\end{center}
+
+\section{固定した二面の曲面に必要な紙の面積}
+
+Demaine と Tachi の構成では，凸多角形の紙から各目標面を一枚の折り目のない面で覆い，目標面の裏側にも紙を重ねず，余った紙を補助的な壁に折り込む
+\cite[第2，3，7節]{dt}．本稿では，二面からなる固定曲面に対して，壁の高さの上限を $\varepsilon$ とすると，折り線図に $\Omega(1/\varepsilon)$ 個の面片が必要となることを示す．
+
+紙を閉凸多角形 $P\subset\mathbb R^2$ とする．折った状態を連続写像
+$f\colon P\to\mathbb R^3$ で表す．$P$ を内部が互いに交わらない有限個の閉多角形に分割し，各多角形上で $f$ がユークリッド等長写像の制限になるとき，これらの多角形を\emph{面片}と呼ぶ．折り重なった面片は紙上で別々に数える．
+$\area$ は平面上の面積，または空間内の集合の二次元 Hausdorff 測度を表す．
+
+目標曲面 $Q$ は，台形 $T=\{(x,y,0)\mid 0\le y\le 2,\ |x|\le 1-7y/16\}$ と
+長方形 $R=\{(x,2,z)\mid |x|\le 1/8,\ 0\le z\le 16\}$ の和集合とする．
+両面は長さ $1/4$ の辺だけを共有し，直交する．各内角は $\pi$ 未満であり，$Q$ は自己接触のない向き付け可能な多面体的円板である．折り込み側は共有辺での内角が $\pi/2$ になる側に取れる．目標面の面積の和は $\area(Q)=9/4+4=25/4$ である．
+
+\begin{lemma}\label{lem:paper}
+$f(P)\supseteq Q$ とし，ある一つの面片の像が $T$ を含むとする．このとき $\area(P)\ge 8$ である．
+\end{lemma}
+
+\begin{proof}
+凸性と等長性から，紙上の二点 $u,v$ は $\|f(u)-f(v)\|\le \|u-v\|$ を満たす．実際，線分 $uv$ は $P$ 内にあり，面片の境界で有限個の線分に分けられる．各線分の像の長さを足し，三角不等式を適用すればよい．境界と重なる区間にも等長性が成り立つ．
+
+台形 $T$ は $c=(0,1/2,0)$ を中心とする半径 $1/2$ の閉円板を含む．実際，$0\le y\le1$ で台形の半幅は $9/16$ 以上である．仮定した面片上にはこの円板と合同な円板があり，その中心を $u$ とする．長方形の先端 $p=(0,2,16)$ の逆像から一点 $v$ を選ぶと，
+$\|u-v\|\ge\|c-p\|=\sqrt{16^2+(3/2)^2}>16$ である．
+紙上で $uv$ に直交する円板の直径を底辺，$v$ を頂点とする三角形は $P$ に含まれる．底辺は長さ $1$，高さは $16$ 以上である．
+\end{proof}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small,line join=round]
+\begin{scope}[scale=1.25]
+\filldraw[fill=blue!6] (-1,0)--(1,0)--(.125,2)--(-.125,2)--cycle;
+\draw[ultra thick,blue!65!black] (-.125,2)--(.125,2);
+\draw[blue!65!black,fill=blue!15] (0,.5) circle (.5);
+\fill (0,.5) circle (.035) node[right] {$c$};
+\node at (0,1.32) {$T$};
+\node[above] at (0,2) {共有辺};
+\node[below] at (0,-.06) {目標面上};
+\end{scope}
+\begin{scope}[shift={(3,1.25)}]
+\filldraw[fill=orange!15] (0,-1)--(6,0)--(0,1)--cycle;
+\draw[blue!65!black] (0,0) circle (1);
+\draw[dashed] (0,0)--(6,0) node[midway,above] {$\ge 16$};
+\draw (0,.14)--(.14,.14)--(.14,0);
+\fill (0,0) circle (.04) node[left] {$u$};
+\fill (6,0) circle (.04) node[right] {$v$};
+\node[right] at (0,-.68) {$1$};
+\node[below] at (2.5,-1.325) {紙上};
+\end{scope}
+\end{tikzpicture}
+\caption{台形内の円板と紙上に含まれる三角形．右図では高さ方向を短縮した．}
+\end{figure}
+
+\newpage
+\section{壁に折り込める面積と明示出力の長さ}
+
+壁の面積を一様に評価するために，固定した $Q$ に対する構成を次のように定める．
+$0<\varepsilon\le 1$ とし，壁多角形の和集合を $W_\varepsilon$ とする．各壁は $Q$ の閉 $\varepsilon$ 近傍にあり，壁の枚数は $M$ 以下とする．各壁はその平面内のある直線から距離 $h\varepsilon$ 以内にあるとする．正定数 $M,h$ は $\varepsilon$ に依存しない．
+
+これらは文献\cite[第3節，図5]{dt}の辺のオフセットと頂点周りの球面分割を，固定した面構成で用いる場合の条件である．辺に付く四角形では底辺の支持直線を使う．頂点に付く三角形では，頂点を中心とする球の半径に比例して辺長が決まる．固定した $Q$ では二面角が一定であり，オフセットと球の半径を同じ比で縮小すれば，全ての幅を $O(\varepsilon)$ にできる．頂点ごとの球面上のサイクルと正四面体の辺の重ね合わせ，およびその三角形分割は，縮小前と同じものを使える．したがって，壁の枚数にも一様な上限を取れる．ここで数える壁は最終的な tuck proxy 上の壁であり，折り重ねる前の紙の分割数とは区別する．
+
+\begin{theorem}\label{thm:size}
+補題\ref{lem:paper}の仮定と上記の壁の条件の下で， $f(P)\subseteq Q\cup W_\varepsilon$ とする．
+$Q$ の各面の相対内部のほとんど全ての点の逆像が一点であれば，任意の面片分割の面片数 $N$ は
+$N\ge 7/(152Mh\varepsilon)$ を満たす．
+\end{theorem}
+
+\begin{proof}
+各壁の直径は $\operatorname{diam}(Q)+2\varepsilon$ 以下である．$Q$ は $2\times 2\times 16$ の箱に入るので，この上限は $\sqrt{264}+2<19$ を満たす．
+壁を含む帯の中心線への正射影の長さは直径以下であり，帯の幅は $2h\varepsilon$ 以下である．従って壁一枚の面積は $38h\varepsilon$ 以下であり，
+\begin{equation}\label{eq:wall}
+\area(W_\varepsilon)\le 38Mh\varepsilon .
+\end{equation}
+
+紙上で $Q$ に写る部分の面積は単層の仮定と面片ごとの等長性により $25/4$ である．目標面の辺の逆像は各面片内で面積零である．従って，$E=P\setminus f^{-1}(Q)$ とおくと，補題\ref{lem:paper}から
+$\area(E)\ge 8-25/4=7/4$ を得る．
+
+各面片 $F_i$ 上で $f$ は単射かつ等長であり，$f(E\cap F_i)\subseteq W_\varepsilon$ である．
+面片が目標面と壁の両方にまたがる場合も，この包含は成り立つ．面片境界の面積は零であるから，式\eqref{eq:wall}より
+$7/4\le\sum_{i=1}^{N}\area(f(E\cap F_i))\le 38NMh\varepsilon$ を得る．
+\end{proof}
+
+\begin{corollary}
+固定した $Q$ と既約分数 $\varepsilon=2^{-b}$（$b$ は正整数）を入力し，分子と分母を通常の二進表記で与える．定理\ref{thm:size}の条件を満たす折り線図を面片ごとに列挙するには，$\Omega(2^b)$ 個の出力レコードが必要である．
+\end{corollary}
+\begin{proof}
+分母 $2^b$ は $b+1$ ビット，曲面の記述長は定数である．定理\ref{thm:size}に $\varepsilon=2^{-b}$ を代入すればよい．
+\end{proof}
+
+定理\ref{thm:size}の下界は実行可能な各出力に成立し，この範囲で最適解を一つだけ列挙する場合にも適用できる．文献\cite[第2節]{dt}で定義された seamless 条件は裏側の追加層を排除しない．単層性と壁への収納は同論文第7節の構成が満たす追加の性質である．一般の折り方や反復を圧縮した記述については，この議論から同じ下界は得られない．
+
+\begin{thebibliography}{1}
+\bibitem{dt} E. D. Demaine and T. Tachi.
+\href{https://doi.org/10.4230/LIPIcs.SoCG.2017.34}{Origamizer: A Practical Algorithm for Folding Any Polyhedron}.
+\textit{SoCG 2017}, LIPIcs 77, 34:1--34:15, 2017.
+\end{thebibliography}
+\end{document}

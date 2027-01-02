@@ -8,7 +8,7 @@ from pathlib import Path
 from .band import Band
 from .band_export import write_band
 from .exporters import read_fold, write_fold, write_svg
-from .mesh import read_mesh
+from .mesh import read_mesh, read_obj
 from .molecules import build_molecule_mesh
 from .single_sheet import single_sheet as make_single_sheet
 from .surface_wrap import SurfaceWrap
@@ -118,8 +118,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--sheet-method",
-        choices=("auto", "tucks", "tachi-map", "tachi-crimp", "tachi", "strip", "band"),
-        help="Single-sheet construction: search (auto), boundary pockets (tucks), Tachi 2010 2D study (tachi-map), experimental crimp pose (tachi-crimp) or convex 3D verification (tachi), experimental tiles (strip), or one connected band (band, default rectangle)",
+        choices=(
+            "auto",
+            "exact",
+            "tucks",
+            "tachi-map",
+            "tachi-crimp",
+            "tachi",
+            "strip",
+            "band",
+        ),
+        help="Single-sheet construction: search (auto), minimum-area direct development of a rational OBJ disk (exact), boundary pockets (tucks), Tachi 2010 2D study (tachi-map), experimental crimp pose (tachi-crimp) or convex 3D verification (tachi), experimental tiles (strip), or one connected band (band, default rectangle)",
     )
     p.add_argument(
         "--pleat",
@@ -156,6 +165,7 @@ def run(
     if sheet_method not in (
         None,
         "auto",
+        "exact",
         "tucks",
         "tachi-map",
         "tachi-crimp",
@@ -191,7 +201,12 @@ def run(
             raise ValueError("Mesh layout options require OBJ or STL input")
         pattern = read_fold(input_path)
     else:
-        mesh = read_mesh(input_path)
+        if sheet_method == "exact":
+            if Path(input_path).suffix.lower() != ".obj":
+                raise ValueError("Exact development requires an OBJ disk.")
+            mesh = read_obj(input_path, exact=True)
+        else:
+            mesh = read_mesh(input_path)
         candidates = (16 if single_sheet else 4) if candidates is None else candidates
         generate = make_single_sheet if single_sheet else unfold_mesh
         wrap_allowed = paper_shape in ("square", "rectangle") and not (

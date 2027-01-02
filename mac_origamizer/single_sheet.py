@@ -401,6 +401,75 @@ class NoSingleSheetSolution(ValueError):
         self.attempts = attempts
 
 
+def _final_pose(pattern, paper_shape, flip_side):
+    if paper_shape != "convex":
+        pattern = rectangular_paper(pattern, paper_shape)
+    if flip_side:
+        for f in pattern.faces:
+            f.points = tuple(Vec2(-p.x, p.y) for p in reversed(f.points))
+            f.vertex_ids = f.vertex_ids[::-1]
+        for c in pattern.creases:
+            c.a, c.b = Vec2(-c.a.x, c.a.y), Vec2(-c.b.x, c.b.y)
+            if c.angle:
+                c.angle *= -1
+                c.kind = (
+                    c.kind.replace("mountain", "valley")
+                    if "mountain" in c.kind
+                    else c.kind.replace("valley", "mountain")
+                )
+    _check_crease_pose(pattern)
+    return pattern
+
+
+def _exact_sheet(mesh, paper_shape, flip_side):
+    """Certify the input triangulation before converting to a numeric pose."""
+    from fractions import Fraction
+
+    from .origamizer_exact import convex_development, cross, dot, norm2, sub
+
+    vertices = [tuple(map(Fraction, (p.x, p.y, p.z))) for p in mesh.vertices]
+    try:
+        net = convex_development(vertices, mesh.faces)
+    except NotImplementedError as exc:
+        raise ValueError(f"Unsupported rational development. {exc}") from exc
+    if net is None:
+        raise ValueError("No convex direct development for this disk.")
+    if paper_shape != "convex":
+        vectors = [sub(b, a) for a, b in sides(net["outline"])]
+        if (
+            len(vectors) != 4
+            or any(dot(a, b) for a, b in sides(vectors))
+            or paper_shape == "square"
+            and len(set(map(norm2, vectors))) != 1
+        ):
+            raise ValueError(f"The direct development does not form a {paper_shape}.")
+        # Rectangular SVG paper dimensions come from the axis-aligned bounds.
+        axis = vectors[0]
+        length = sqrt(norm2(axis))
+        flat = []
+        for p in net["xy"]:
+            d = sub(p, net["outline"][0])
+            flat.append(Vec2(dot(axis, d) / length, cross(axis, d) / length))
+    else:
+        flat = [Vec2(float(x), float(y)) for x, y in net["xy"]]
+    folded = [Vec3(*map(float, p)) for p in vertices]
+    scale = max((p - flat[0]).norm() for p in flat)
+    pattern = _assemble_sheet(
+        flat,
+        mesh.faces,
+        folded,
+        list(range(len(mesh.faces))),
+        mesh.warnings
+        + [
+            f"Exact direct development, minimum paper area {net['area']}. SVG and FOLD coordinates are rounded."
+        ],
+        scale * 1e-9,
+        None,
+    )
+    pattern.paper_shape = paper_shape
+    return _final_pose(pattern, "convex", flip_side)
+
+
 def single_sheet(
     mesh,
     root_face=0,
@@ -419,12 +488,25 @@ def single_sheet(
         raise ValueError("candidates must be positive")
     if pleat and (not isfinite(pleat[1]) or pleat[1] <= 0):
         raise ValueError("pleat width must be positive and finite")
-    if method not in ("auto", "tucks", "tachi", "tachi-map", "tachi-crimp"):
+    if method not in (
+        "auto",
+        "exact",
+        "tucks",
+        "tachi",
+        "tachi-map",
+        "tachi-crimp",
+    ):
         raise ValueError("unknown single-sheet solver")
     mesh = mesh.ensure_consistent_normals()
     fixed_cuts = tuple(fixed_cuts)
     if not 0 <= root_face < len(mesh.faces) or candidate is not None and candidate < 0:
         raise ValueError("invalid root face or candidate")
+    if method == "exact":
+        if fixed_cuts or pleat or candidate is not None:
+            raise ValueError(
+                "Exact development uses the supplied disk without extra cuts or pleats."
+            )
+        return _exact_sheet(mesh, paper_shape, flip_side)
     if method in ("tachi", "tachi-map", "tachi-crimp"):
         if paper_shape != "convex" or pleat or flip_side:
             raise ValueError(
